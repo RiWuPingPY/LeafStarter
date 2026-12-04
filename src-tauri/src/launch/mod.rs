@@ -148,6 +148,7 @@ pub async fn prepare(net: &Arc<Net>, data_dir: &Path, root: &Path, name: &str, a
     if opts.join.as_deref().is_some_and(|j| !j.trim().is_empty()) {
         skip_onboarding(&game_dir);
     }
+    default_lang(&game_dir, &r.json, system_lang());
     let mut args = build_args(&r, root, name, &game_dir, &game_assets, &natives_dir, auth, opts, java_major)?;
     args.splice(0..0, agent);
     if java_major >= 16 {
@@ -278,6 +279,93 @@ fn skip_onboarding(game_dir: &Path) {
     }
 }
 
+/// 新实例第一次启动：游戏还没写过语言（options.txt 不存在，或者里面没有 lang），就按系统语言写进去，
+/// 中文系统打开就是中文；玩家在游戏里选过的不动。有「默认选项」类 Mod 的模板时写进模板
+fn default_lang(game_dir: &Path, json: &serde_json::Value, code: Option<String>) {
+    let Some(code) = code.filter(|c| c != "en_us") else { return };
+    // 1.10 及以前语言代码是 zh_CN 这种写法
+    let idx = json["assetIndex"]["id"].as_str().unwrap_or("");
+    let old = idx == "legacy" || idx == "pre-1.6" || idx.strip_prefix("1.").and_then(|m| m.split('.').next()).and_then(|m| m.parse::<u32>().ok()).is_some_and(|m| m <= 10);
+    let code = match code.split_once('_') {
+        Some((l, c)) if old => format!("{l}_{}", c.to_uppercase()),
+        _ => code,
+    };
+    let add = |p: &Path, create: bool| match std::fs::read_to_string(p) {
+        Ok(t) => {
+            if !t.lines().any(|l| l.starts_with("lang:")) {
+                let sep = if t.is_empty() || t.ends_with('\n') { "" } else { "\n" };
+                let _ = std::fs::write(p, format!("{t}{sep}lang:{code}\n"));
+            }
+        }
+        Err(_) if create => {
+            let _ = std::fs::create_dir_all(game_dir);
+            let _ = std::fs::write(p, format!("lang:{code}\n"));
+        }
+        Err(_) => {}
+    };
+    let opt = game_dir.join("options.txt");
+    if opt.exists() {
+        return add(&opt, false);
+    }
+    let templates = [game_dir.join("config/yosbr/options.txt"), game_dir.join("config/defaultoptions/options.txt"), game_dir.join("defaultconfigs/options.txt")];
+    let mut has_template = false;
+    for t in templates.iter().filter(|t| t.exists()) {
+        has_template = true;
+        add(t, false);
+    }
+    if !has_template {
+        add(&opt, true);
+    }
+}
+
+/// 系统语言换成 Minecraft 的语言代码（zh_cn、zh_tw、ja_jp…）。
+/// 不少人用英文版 Windows、区域格式是中文：显示语言和区域格式里有一个是中文就用中文，都不是才按显示语言
+pub fn system_lang() -> Option<String> {
+    #[cfg(windows)]
+    {
+        extern "system" {
+            fn GetUserDefaultUILanguage() -> u16;
+            fn LCIDToLocaleName(locale: u32, name: *mut u16, cch: i32, flags: u32) -> i32;
+            fn GetUserDefaultLocaleName(name: *mut u16, cch: i32) -> i32;
+        }
+        let read = |f: &dyn Fn(&mut [u16; 85]) -> i32| {
+            let mut buf = [0u16; 85];
+            let n = f(&mut buf);
+            (n > 1).then(|| String::from_utf16_lossy(&buf[..(n - 1) as usize])).and_then(|s| mc_lang(&s))
+        };
+        // SAFETY: 缓冲区是 LOCALE_NAME_MAX_LENGTH（85）个字符，系统只往里写、写的长度不超过它
+        let ui = read(&|b| unsafe { LCIDToLocaleName(GetUserDefaultUILanguage() as u32, b.as_mut_ptr(), b.len() as i32, 0) });
+        let fmt = read(&|b| unsafe { GetUserDefaultLocaleName(b.as_mut_ptr(), b.len() as i32) });
+        return pick_lang(ui, fmt);
+    }
+    #[allow(unreachable_code)]
+    std::env::var("LANG").ok().and_then(|l| mc_lang(l.split('.').next().unwrap_or("")))
+}
+
+fn pick_lang(ui: Option<String>, fmt: Option<String>) -> Option<String> {
+    let zh = [&ui, &fmt].into_iter().flatten().find(|c| c.starts_with("zh_")).cloned();
+    zh.or(ui).or(fmt)
+}
+
+/// zh-CN、zh-Hans-CN、zh-Hant-HK、en_US 这种 → zh_cn、zh_cn、zh_hk、en_us
+fn mc_lang(s: &str) -> Option<String> {
+    let parts: Vec<String> = s.split(['-', '_']).map(|p| p.to_ascii_lowercase()).collect();
+    let lang = parts.first().filter(|l| (2..=3).contains(&l.len()))?.clone();
+    let mut region = parts.iter().skip(1).find(|p| p.len() == 2).cloned();
+    if lang == "zh" {
+        // 游戏里中文只有 zh_cn、zh_tw、zh_hk：新加坡算简体，澳门算香港
+        region = Some(match region.as_deref() {
+            Some("tw") => "tw",
+            Some("hk") | Some("mo") => "hk",
+            None if parts.iter().any(|p| p == "hant") => "tw",
+            _ => "cn",
+        }
+        .into());
+    }
+    let code = format!("{lang}_{}", region?);
+    code.chars().all(|c| c.is_ascii_lowercase() || c == '_').then_some(code)
+}
+
 /// 直接进服务器：1.20 起用 --quickPlayMultiplayer，之前用 --server / --port
 pub fn join_args(json: &serde_json::Value, addr: &str) -> Vec<String> {
     // world:<存档文件夹>：直接进单人世界（1.20 起的 --quickPlaySingleplayer；更老的版本做不到，只是正常启动）
@@ -303,5 +391,57 @@ pub fn redact(line: &str, token: &str) -> String {
         line.replace(token, "********")
     } else {
         line.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lang_codes() {
+        assert_eq!(mc_lang("zh-CN").as_deref(), Some("zh_cn"));
+        assert_eq!(mc_lang("zh-Hans-CN").as_deref(), Some("zh_cn"));
+        assert_eq!(mc_lang("zh-Hant-HK").as_deref(), Some("zh_hk"));
+        assert_eq!(mc_lang("zh-Hant").as_deref(), Some("zh_tw"));
+        assert_eq!(mc_lang("zh-MO").as_deref(), Some("zh_hk"));
+        assert_eq!(mc_lang("en_US").as_deref(), Some("en_us"));
+        assert_eq!(mc_lang("ja-JP").as_deref(), Some("ja_jp"));
+        assert_eq!(mc_lang("C"), None);
+        // 英文版 Windows、区域格式中文：用中文
+        assert_eq!(pick_lang(Some("en_us".into()), Some("zh_cn".into())).as_deref(), Some("zh_cn"));
+        assert_eq!(pick_lang(Some("ja_jp".into()), Some("en_us".into())).as_deref(), Some("ja_jp"));
+        assert_eq!(pick_lang(None, Some("de_de".into())).as_deref(), Some("de_de"));
+    }
+
+    /// 看这台电脑读出来是什么：cargo test system_lang_here -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn system_lang_here() {
+        println!("system_lang = {:?}", system_lang());
+    }
+
+    #[test]
+    fn writes_lang_once() {
+        let d = std::env::temp_dir().join(format!("ls-lang-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let new = serde_json::json!({ "assetIndex": { "id": "17" } });
+        let old = serde_json::json!({ "assetIndex": { "id": "1.8" } });
+        // 还没有 options.txt：新建
+        default_lang(&d, &new, Some("zh_cn".into()));
+        assert_eq!(std::fs::read_to_string(d.join("options.txt")).unwrap(), "lang:zh_cn\n");
+        // 游戏写过语言（玩家选了英文）：不动
+        std::fs::write(d.join("options.txt"), "version:3955\nlang:en_us\n").unwrap();
+        default_lang(&d, &new, Some("zh_cn".into()));
+        assert!(std::fs::read_to_string(d.join("options.txt")).unwrap().ends_with("lang:en_us\n"));
+        // 有 options.txt 但没写语言（比如只关了引导页）：补上；老版本是大写
+        std::fs::write(d.join("options.txt"), "onboardAccessibility:false").unwrap();
+        default_lang(&d, &old, Some("zh_cn".into()));
+        assert_eq!(std::fs::read_to_string(d.join("options.txt")).unwrap(), "onboardAccessibility:false\nlang:zh_CN\n");
+        // 英文系统：什么都不写
+        let _ = std::fs::remove_file(d.join("options.txt"));
+        default_lang(&d, &new, Some("en_us".into()));
+        assert!(!d.join("options.txt").exists());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

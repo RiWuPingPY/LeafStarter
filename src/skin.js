@@ -2,7 +2,7 @@
 import { $, toast, store, FACES } from './ui.js';
 import { registerSkin } from './scene.js';
 import { lvChip } from './views/agentView.js';
-import { REAL, invoke } from './real.js';
+import { REAL, invoke, warmAccounts } from './real.js';
 
 // ---------- 皮肤的 UV 布局 ----------
 export function parts(slim) {
@@ -762,6 +762,8 @@ export function createSkin(api) {
                 remember('换上前');
                 K.profile = await invoke('skin_upload', { account: a.id, png: url(), slim: K.slim });
                 applyFace(a);
+                // 账户里存的皮肤也换成新的，重开启动器头像还是它
+                warmAccounts();
                 api.paintView();
                 toast('换好了。进任何服务器，别人看到的都是这个皮肤');
             } catch (e) {

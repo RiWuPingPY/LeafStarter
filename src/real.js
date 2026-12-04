@@ -3,6 +3,7 @@
 // 在浏览器里直接打开（线上原型、官网演示）时：REAL 是 false，这里什么都不做，界面照旧用示例数据。
 import { DIRS, INSTANCES, ACCOUNTS, JAVAS, VERSIONS, TASKS, hue, javaNeedOf, setLoaderSource } from './data.js';
 import { store } from './ui.js';
+import { skinFace } from './scene.js';
 
 const T = window.__TAURI__;
 export const REAL = !!T;
@@ -341,15 +342,35 @@ export const acctLabel = (a) => (a.kind === 'msa' ? '微软正版' : a.kind === 
 // 返回默认账户的 id；一个账户都没有时放一个占位，左下角点它就能添加
 export function applyAccounts(list) {
     R.accounts = list;
+    // 头像：已经解过的皮肤直接用，没解过的先放 Steve，解好了再重画
+    const faces = new Map(ACCOUNTS.map((a) => [a.id, a.face]));
     replace(ACCOUNTS, list.length
-        ? list.map((a) => ({ id: a.id, name: a.name, label: acctLabel(a), face: 'steve', kind: a.kind, def: a.default }))
+        ? list.map((a) => ({ id: a.id, name: a.name, label: acctLabel(a), face: (a.skin && faces.get(a.id)) || 'steve', kind: a.kind, def: a.default }))
         : [{ id: 'none', name: '还没有账户', label: '点这里添加', face: 'steve', none: true }]);
     R.defaultAccount = list.find((a) => a.default)?.id || list[0]?.id || 'none';
+    for (const a of list.filter((x) => x.skin)) {
+        skinFace(a.skin, a.slim).then((key) => {
+            const it = ACCOUNTS.find((x) => x.id === a.id);
+            if (key && it && it.face !== key) {
+                it.face = key;
+                hooks.changed('faces');
+            }
+        });
+    }
     return R.defaultAccount;
 }
 
 export async function reloadAccounts() {
     return applyAccounts(await invoke('list_accounts').catch(() => R.accounts));
+}
+
+// 启动器一打开就做：后台刷新每个账户的令牌、拿正版皮肤做头像（像 PCL 那样，点启动时就不用再等）
+export async function warmAccounts() {
+    const list = await invoke('accounts_warm').catch(() => null);
+    if (list) {
+        applyAccounts(list);
+        hooks.changed('faces');
+    }
 }
 
 // ---------- 启动 ----------

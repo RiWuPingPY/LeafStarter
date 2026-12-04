@@ -142,6 +142,43 @@ export const FACES = {
     },
 };
 const faceCache = {};
+// ---------- 原地更新：数据变了只改变了的文字和属性，节点留着（进度条的过渡、悬停、选中的文字都不断） ----------
+// 把 a 改成 b 的样子，返回最后留在页面上的那个节点
+export function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) {
+        a.replaceWith(b);
+        return b;
+    }
+    if (a.nodeType === 3 || a.nodeType === 8) {
+        if (a.data !== b.data) a.data = b.data;
+        return a;
+    }
+    if (a.nodeType !== 1) return a;
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+    for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    const ak = [...a.childNodes];
+    const bk = [...b.childNodes];
+    bk.forEach((n, i) => (ak[i] ? morph(ak[i], n) : a.appendChild(n)));
+    for (let i = bk.length; i < ak.length; i++) ak[i].remove();
+    return a;
+}
+
+// 一列带 data-k 的行：按 k 对上原来的行原地改，新的插进去，没了的拿掉
+export function patchList(el, html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    const next = [...t.content.children];
+    if (!next.every((n) => n.dataset.k)) return morph(el, Object.assign(el.cloneNode(false), { innerHTML: html }));
+    const old = new Map([...el.children].filter((x) => x.dataset.k).map((x) => [x.dataset.k, x]));
+    next.forEach((n, i) => {
+        const o = old.get(n.dataset.k);
+        old.delete(n.dataset.k);
+        const node = o ? morph(o, n) : n;
+        if (el.children[i] !== node) el.insertBefore(node, el.children[i] || null);
+    });
+    while (el.children.length > next.length) el.lastElementChild.remove();
+}
+
 export function head(face, size = 32) {
     if (!(face in faceCache)) {
         try {

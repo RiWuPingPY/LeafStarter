@@ -312,6 +312,7 @@ pub fn run() {
             commands::direct::direct_open,
             commands::direct::direct_notice,
             commands::direct::ui_ready,
+            commands::accounts::accounts_warm,
             commands::mp::mp_p2p_join,
             commands::mp::mp_p2p_stop,
             commands::mp::mp_p2p_status,

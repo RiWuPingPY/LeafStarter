@@ -1,6 +1,6 @@
 // LeafStarter 原型：状态、绘制、快捷键，以及模拟的启动、安装、同步
 import { DIRS, INSTANCES, ACCOUNTS, JAVAS, GLOBAL, CATALOG, VERSIONS, TASKS, PC, perfMods, newInstance, loaderVersion, bootLog, crashLog, conflictLog, conflictCrash, makeMod } from './data.js';
-import { $, $$, esc, store, toast, undoLast, ago, stamp, clock, block, head, ask, askText } from './ui.js';
+import { $, $$, esc, store, toast, undoLast, ago, stamp, clock, block, head, ask, askText, morph, patchList } from './ui.js';
 import { icon, hydrate } from './icons.js';
 import { railHTML, railStatus, acctHTML, launchHTML, launchKey, launchVals, visibleIds } from './views/shell.js';
 import { instanceView, tabBody, tabsHTML, statusChips, modRows, modCount, logText } from './views/instance.js';
@@ -129,7 +129,7 @@ function paintTop() {
     const n = TASKS.filter((t) => t.state === 'run').length;
     const badge = $('#taskBadge');
     badge.hidden = !n;
-    badge.textContent = n;
+    if (badge.textContent !== String(n)) badge.textContent = n;
     const ai = $('#aiBtn');
     if (ai) ai.hidden = plugins.off('ai');
 }
@@ -286,10 +286,11 @@ function paintDrawer() {
     }
 }
 
+// 进度一秒推好几次：只改变了的行和字，不整块重画
 function paintTasks() {
     if (S.page !== 'tasks') return;
     const el = $('#taskList');
-    if (el) el.innerHTML = taskRows(ctx());
+    if (el) patchList(el, taskRows(ctx()));
 }
 
 function paintDl() {
@@ -1553,6 +1554,7 @@ async function onMsaResult(p) {
     if (p.ok) {
         afterAccounts(await real.reloadAccounts());
         afterAccounts(p.account.id);
+        real.warmAccounts();
         toast(`登录好了：${p.account.name}`);
         if (S.drawer?.kind === 'msa') {
             S.drawer = { kind: 'msa', state: 'ok', name: p.account.name };
@@ -1608,6 +1610,7 @@ async function yggDone(r) {
     }
     afterAccounts(await real.reloadAccounts());
     if (real.R.accounts.length === 1) afterAccounts(r.account.id);
+    real.warmAccounts();
     closeDrawer();
     toast(`登录好了：${r.account.name}（${r.account.server}）`);
 }
@@ -1669,7 +1672,9 @@ function onTask(snap) {
         if (snap.state === 'running') {
             i.installing = { pct: t.pct, stage: [t.stage || '准备中', t.speed].filter(Boolean).join(' · ') };
             refresh(i.id);
-            if (S.inst === i.id && S.page === 'home' && S.tab === 'overview') paintBody();
+            // 概览上的「正在安装」卡片：原地改数字和文字
+            const body = $('#body');
+            if (body && S.inst === i.id && S.page === 'home' && S.tab === 'overview') morph(body, Object.assign(body.cloneNode(false), { innerHTML: tabBody(ctx()) }));
         } else {
             real.R.taskOf.delete(snap.id);
             delete i.installing;
@@ -2866,10 +2871,15 @@ if (S.inst) ensureVisible(S.inst);
 // 第一屏画好了才把窗口拿出来（窗口建好时是藏着的），带上界面底色，拿出来那一帧不闪白
 performance.mark('first-paint-ready');
 if (REAL) real.invoke('ui_ready', { bg: getComputedStyle(document.body).backgroundColor.match(/\d+/g)?.slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('') || null }).then((m) => { window.__lsStartup = m; }).catch(() => {});
+if (REAL) setTimeout(() => real.warmAccounts(), 300);
 
 if (REAL) {
     real.hooks.changed = (what, arg) => {
         if (what === 'targets') return afterTargets();
+        if (what === 'faces') {
+            paintAcct();
+            return paintScenes();
+        }
         if ((what === 'loader' || what === 'versions') && S.drawer?.kind === 'new') paintDrawer();
         if (what === 'versions' && S.page === 'download') paintView();
         if ((what === 'sources' || what === 'prefs') && S.page === 'settings') paintView();

@@ -62,6 +62,69 @@ const SKINS = {};
 export function registerSkin(key, img, slim) {
     SKINS[key] = { img, slim };
 }
+// 账户的正版 / 外置皮肤（data URL）→ 头像（脸 + 帽子层）和风景里的小人。返回能交给 head() 的 key；解不开就是 null
+export function skinFace(url, slim) {
+    let h = 0;
+    for (let i = 0; i < url.length; i += 7) h = (h * 31 + url.charCodeAt(i)) | 0;
+    const key = `skin:${h}:${url.length}:${slim ? 1 : 0}`;
+    if (FACES[key]) return Promise.resolve(key);
+    return new Promise((ok) => {
+        const im = new Image();
+        im.onerror = () => ok(null);
+        im.onload = () => {
+            try {
+                const c = document.createElement('canvas');
+                c.width = c.height = 64;
+                const g = c.getContext('2d', { willReadFrequently: true });
+                g.imageSmoothingEnabled = false;
+                // 高清皮肤按比例缩回 64 宽；64×32 的老皮肤只有上半张
+                const legacy = im.height * 2 === im.width;
+                g.drawImage(im, 0, 0, 64, legacy ? 32 : 64);
+                const d = g.getImageData(0, 0, 64, 64);
+                const D = d.data;
+                const at = (x, y) => (y * 64 + x) * 4;
+                if (legacy) {
+                    // 老皮肤左手左腿和右边一样（左右翻过来）
+                    for (const [sx, sy, tx, ty] of [[4, 20, 20, 52], [44, 20, 36, 52]]) {
+                        for (let y = 0; y < 12; y++) for (let x = 0; x < 4; x++) D.set(D.subarray(at(sx + 3 - x, sy + y), at(sx + 3 - x, sy + y) + 4), at(tx + x, ty + y));
+                    }
+                }
+                const hex = (x, y) => {
+                    const o = at(x, y);
+                    return D[o + 3] ? '#' + [0, 1, 2].map((i) => D[o + i].toString(16).padStart(2, '0')).join('') : null;
+                };
+                // 老皮肤的帽子层整块不透明的，游戏里当它没有
+                let hat = true;
+                if (legacy) {
+                    hat = false;
+                    for (let y = 8; y < 16 && !hat; y++) for (let x = 40; x < 48; x++) if (D[at(x, y) + 3] < 255) hat = true;
+                }
+                const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRTUVWXYZ0123456789';
+                const pal = {};
+                const rows = [];
+                let n = 0;
+                for (let y = 0; y < 8; y++) {
+                    let row = '';
+                    for (let x = 0; x < 8; x++) {
+                        const col = (hat && hex(40 + x, 8 + y)) || hex(8 + x, 8 + y) || '#000000';
+                        let ch = Object.keys(pal).find((k) => pal[k] === col);
+                        if (!ch) pal[(ch = chars[n++ % chars.length])] = col;
+                        row += ch;
+                    }
+                    rows.push(row);
+                }
+                pal.S = hex(44, 28) || hex(8, 12) || '#E6C3A5';
+                FACES[key] = { rows, pal };
+                registerSkin(key, d, slim);
+                ok(key);
+            } catch {
+                ok(null);
+            }
+        };
+        im.src = url;
+    });
+}
+
 const FRONT = (slim) => {
     const a = slim ? 3 : 4;
     return [[8, 8, 8, 8, 4, 0], [20, 20, 8, 12, 4, 8], [44, 20, a, 12, 4 - a, 8], [36, 52, a, 12, 12, 8], [4, 20, 4, 12, 4, 20], [20, 52, 4, 12, 8, 20],

@@ -13,6 +13,14 @@ use crate::auth::{msa, AccountView, YggStep};
 use crate::base::util::now_ms;
 use crate::state::{err, AppState, CmdResult};
 
+/// 启动器一打开就调：刷新每个账户的令牌、拿皮肤做头像，返回最新的账户列表
+#[tauri::command]
+pub async fn accounts_warm(state: State<'_, AppState>) -> CmdResult<Vec<AccountView>> {
+    let auth = state.auth.clone();
+    auth.warm().await;
+    Ok(auth.views())
+}
+
 #[tauri::command]
 pub fn list_accounts(state: State<'_, AppState>) -> Vec<AccountView> {
     state.auth.views()
