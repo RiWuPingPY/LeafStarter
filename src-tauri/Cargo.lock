@@ -2579,7 +2579,7 @@ dependencies = [
 
 [[package]]
 name = "leafstarter"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "chacha20poly1305",
