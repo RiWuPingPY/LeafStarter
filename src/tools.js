@@ -13,7 +13,7 @@ export function createTools(api) {
     // ---------- 补全中文 ----------
     function zhOpen(i) {
         const none = i.mods.filter((m) => zhState(m, i) === 'none');
-        if (!none.length) return toast(`「${i.name}」的 Mod 都有中文了`);
+        if (!none.length) return toast(`「${i.name}」的 Mod 已全部汉化`);
         api.openDrawer({ kind: 'i18n', id: i.id, engine: api.aiFor('tr') ? 'ai' : 'mt', pick: none.map((m) => m.id), phase: 'plan', pct: 0 });
     }
 
@@ -25,7 +25,7 @@ export function createTools(api) {
         d.phase = 'run';
         d.run = list.map((m) => ({ id: m.id, name: m.name, h: m.h, lines: m.lines || 40, done: 0, bad: BAD[m.name] || 0, state: 'wait' }));
         const total = d.run.reduce((a, r) => a + r.lines, 0);
-        const t = api.addTask(`补全中文 · ${i.name}`, `${d.run.length} 个 Mod · ${total} 条`);
+        const t = api.addTask(`模组汉化 · ${i.name}`, `${d.run.length} 个 Mod · ${total} 条`);
         api.paintDrawer();
         let k = 0;
         let doneLines = 0;
@@ -63,7 +63,7 @@ export function createTools(api) {
                 d.phase = 'done';
                 if (S.drawer === d) api.paintDrawer();
                 if (api.cur() === i && S.page === 'home') api.paintBody();
-                toast(`「${i.name}」的中文补好了：${n} 条，${d.run.reduce((a, x) => a + x.bad, 0)} 条格式符对不上，留着英文`);
+                toast(`「${i.name}」汉化完成：已翻译 ${n} 条（${d.run.reduce((a, x) => a + x.bad, 0)} 条保留原文）`);
             }
         }, 70);
     }
@@ -82,7 +82,7 @@ export function createTools(api) {
         }
         el.querySelector('.bar i')?.style.setProperty('--p', Math.round((r.done / r.lines) * 100) + '%');
         const sb = el.querySelector('.sb');
-        if (sb) sb.textContent = `正在翻 ${r.done} / ${r.lines}`;
+        if (sb) sb.textContent = `翻译中 ${r.done} / ${r.lines}`;
     }
 
     // ---------- 设置模板 ----------
@@ -102,7 +102,7 @@ export function createTools(api) {
         api.closeDrawer();
         S.tmplLast = { from: src.name, n: to.length };
         if (S.page === 'home' && S.tab === 'config') api.paintBody();
-        toast(`把${items.join('、')}从「${src.name}」套用到了${to.map((x) => `「${x.name}」`).join('')}${d.asDefault ? '，也存成了默认模板' : ''}`, {
+        toast(`已将「${src.name}」的${items.join('、')}同步至${to.map((x) => `「${x.name}」`).join('')}${d.asDefault ? '并设为默认模板' : ''}`, {
             undo: () => {
                 S.tmplLast = before;
                 if (S.page === 'home' && S.tab === 'config') api.paintBody();
@@ -132,7 +132,7 @@ export function createTools(api) {
         S.world = null;
         api.setTab('worlds');
         api.arrive(w.id);
-        toast(`建好了「${w.name}」。第一次进去时游戏会生成地形`, {
+        toast(`已创建世界「${w.name}」，首次进入时将生成地形`, {
             undo: () => {
                 i.worlds.splice(i.worlds.indexOf(w), 1);
                 if (api.cur() === i) api.paintBody();
@@ -150,7 +150,7 @@ export function createTools(api) {
         const m = makeMod(r.name, r.ver, 'Modrinth', { client: true });
         i.mods.push(m);
         api.paintView();
-        toast(off.length ? `禁用了 ${off.map((x) => x.name).join('、')}，装上了 ${name}` : `装上了 ${name} ${r.ver}`, {
+        toast(off.length ? `已禁用 ${off.map((x) => x.name).join('、')} 并安装 ${name}` : `已安装 ${name} ${r.ver}`, {
             undo: () => {
                 i.mods.splice(i.mods.indexOf(m), 1);
                 off.forEach((x) => { x.on = true; });
@@ -195,7 +195,7 @@ export function createTools(api) {
                 const i = api.cur();
                 const r = renderers(i.loader).find((x) => x.name === el.dataset.v);
                 const on = i.mods.filter((m) => r.conflicts.includes(m.name) && m.on);
-                api.openPop(el, `<div class="pop-h">${r.name} 和这几个不能一起装</div>${on.map((m) => `<div class="pop-row"><span class="tile sm" style="--h:${m.h}">${m.name[0]}</span><span class="tx"><span class="nm">${m.name}</span><span class="sb">已启用</span></span></div>`).join('')}<p class="pop-note big">装之前按规则查冲突。要装 ${r.name}，就得先禁用它们（能撤销）。${r.exp ? '它是实验性的，和很多 Mod 不兼容，更适合原版或很轻的实例。' : ''}</p><div class="pop-act"><button type="button" class="btn sm" data-act="rd-force" data-v="${r.name}">禁用它们，装上 ${r.name}</button><button type="button" class="btn sm ghost" data-act="pop-close">先不</button></div>`, 'below');
+                api.openPop(el, `<div class="pop-h">${r.name} 与以下 Mod 冲突</div>${on.map((m) => `<div class="pop-row"><span class="tile sm" style="--h:${m.h}">${m.name[0]}</span><span class="tx"><span class="nm">${m.name}</span><span class="sb">已启用</span></span></div>`).join('')}<p class="pop-note big">安装 ${r.name} 需先禁用上述冲突 Mod（支持撤销）。${r.exp ? '该渲染器尚处于实验阶段，可能与部分 Mod 不兼容。' : ''}</p><div class="pop-act"><button type="button" class="btn sm" data-act="rd-force" data-v="${r.name}">禁用冲突项并安装</button><button type="button" class="btn sm ghost" data-act="pop-close">取消</button></div>`, 'below');
             },
             'rd-force': (el) => {
                 api.closePop(false);
@@ -206,7 +206,7 @@ export function createTools(api) {
                 const had = 'gpu' in i.cfg ? i.cfg.gpu : undefined;
                 i.cfg.gpu = 'high';
                 api.paintView();
-                toast(`改好了：「${i.name}」下次启动用 ${PC.gpus.d}`, {
+                toast(`已设置「${i.name}」优先使用 ${PC.gpus.d}`, {
                     undo: () => {
                         if (had === undefined) delete i.cfg.gpu;
                         else i.cfg.gpu = had;
@@ -220,7 +220,7 @@ export function createTools(api) {
             },
             'link-open': (el) => {
                 api.closePop(false);
-                toast(`正式版会用浏览器打开：${el.dataset.v}（示例链接）`);
+                toast(`将在浏览器中打开：${el.dataset.v}`);
             },
         },
         change(t) {
@@ -234,7 +234,7 @@ export function createTools(api) {
                 const i = api.cur();
                 i.zhPack.on = t.checked;
                 api.paintBody();
-                toast(t.checked ? '汉化补全资源包开着，盖在最上面' : '关掉了汉化补全资源包，这几个 Mod 回到英文');
+                toast(t.checked ? '已启用汉化补全资源包' : '已关闭汉化补全资源包');
                 return true;
             }
             if (d?.kind === 'tmpl') {

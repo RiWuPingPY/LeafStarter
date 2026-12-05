@@ -37,28 +37,28 @@ export function worldToolDrawer(c) {
         const types = list && !list.error ? [...new Set(list.map((s) => structName(s.id).split('（')[0]))] : [];
         const shown = list && !list.error ? list.filter((s) => !d.type || structName(s.id).startsWith(d.type)) : [];
         body = `${seg('wt-dim', DIMS, d.dim)}
-            <p class="note">列的是已经生成过的区块里记着的建筑（走到过附近才有）。还没去过的地方要按种子推算，这个还在做。</p>
-            ${!list ? '<p class="note">正在翻区块…大世界要等一会儿</p>' : list.error ? `<p class="callout warn">${icon('alert', 14)}<span>${esc(list.error)}</span></p>` : `
+            <p class="note">仅显示已探索区块内的建筑。</p>
+            ${!list ? '<p class="note">正在扫描区块，大型世界可能需要稍候…</p>' : list.error ? `<p class="callout warn">${icon('alert', 14)}<span>${esc(list.error)}</span></p>` : `
             <div class="chips-row"><button type="button" class="chip${d.type ? '' : ' acc'}" data-act="wt-type" data-v="">全部 ${list.length}</button>${types.map((t) => `<button type="button" class="chip${d.type === t ? ' acc' : ''}" data-act="wt-type" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-            <div class="rows">${shown.slice(0, 300).map((s) => `<div class="row wt-row"><span class="tx"><span class="nm">${esc(structName(s.id))}</span><span class="sb mono">${s.x}, ${s.z} · 离出生点 ${s.dist} 格</span></span>
-                <button type="button" class="btn sm ghost" data-act="wt-goto" data-x="${s.x}" data-z="${s.z}">${icon('globe', 13)}地图</button>
-                <button type="button" class="btn sm ghost" data-act="wt-tp" data-v="/tp @s ${s.x} ~ ${s.z}" title="复制传送命令">${icon('copy', 13)}</button></div>`).join('') || '<div class="row empty">没有</div>'}</div>`}`;
+            <div class="rows">${shown.slice(0, 300).map((s) => `<div class="row wt-row"><span class="tx"><span class="nm">${esc(structName(s.id))}</span><span class="sb mono">${s.x}, ${s.z} · 距出生点 ${s.dist} 格</span></span>
+                <button type="button" class="btn sm ghost" data-act="wt-goto" data-x="${s.x}" data-z="${s.z}">${icon('globe', 13)}定位</button>
+                <button type="button" class="btn sm ghost" data-act="wt-tp" data-v="/tp @s ${s.x} ~ ${s.z}" title="复制传送指令">${icon('copy', 13)}</button></div>`).join('') || '<div class="row empty">未找到相关建筑</div>'}</div>`}`;
     } else if (d.tab === 'edit') {
         const rules = d.rules || {};
         const sp = f.spawn || ['', '', ''];
-        body = `<p class="note">改之前自动存一份快照，不满意在「历史」里退回。游戏开着这个实例时不能改。</p>
+        body = `<p class="note">保存前会自动创建快照，可随时在「历史」中恢复。修改时请先退出游戏。</p>
             <label class="field" for="wtMode"><span>游戏模式</span><select id="wtMode">${MODES.map(([v, t]) => `<option value="${v}"${f.mode === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
             <label class="field" for="wtDiff"><span>难度</span><select id="wtDiff">${DIFFS.map(([v, t]) => `<option value="${v}"${f.difficulty === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="tick"><input type="checkbox" id="wtCheats"${f.cheats ? ' checked' : ''}>允许作弊（能用命令）</label>
-            <div class="field"><span>时间（不改天数）</span>${seg('wt-time', [['', '不改'], ['1000', '早上'], ['6000', '中午'], ['12000', '傍晚'], ['18000', '午夜']], d.time ?? '')}</div>
-            <div class="field"><span>天气</span>${seg('wt-weather', [['', '不改'], ['clear', '晴'], ['rain', '下雨'], ['thunder', '雷暴']], d.weather ?? '')}</div>
+            <label class="tick"><input type="checkbox" id="wtCheats"${f.cheats ? ' checked' : ''}>允许作弊（启用游戏指令）</label>
+            <div class="field"><span>时间（不改变天数）</span>${seg('wt-time', [['', '保持不变'], ['1000', '早晨'], ['6000', '正午'], ['12000', '黄昏'], ['18000', '午夜']], d.time ?? '')}</div>
+            <div class="field"><span>天气</span>${seg('wt-weather', [['', '保持不变'], ['clear', '晴朗'], ['rain', '降雨'], ['thunder', '雷暴']], d.weather ?? '')}</div>
             <div class="field"><span>出生点</span><div class="field-row3"><input id="wtSx" type="text" inputmode="numeric" value="${sp[0]}"><input id="wtSy" type="text" inputmode="numeric" value="${sp[1]}"><input id="wtSz" type="text" inputmode="numeric" value="${sp[2]}"></div></div>
-            ${Object.keys(rules).length ? `<div class="field"><span>游戏规则</span>${RULES.filter(([k]) => k in rules).map(([k, t]) => `<label class="tick"><input type="checkbox" data-wtrule="${k}"${rules[k] === 'true' ? ' checked' : ''}>${t} <small class="mono">${k}</small></label>`).join('')}</div>` : '<p class="note">这个版本的游戏规则不在 level.dat 里，进游戏用 /gamerule 改。</p>'}
+            ${Object.keys(rules).length ? `<div class="field"><span>游戏规则</span>${RULES.filter(([k]) => k in rules).map(([k, t]) => `<label class="tick"><input type="checkbox" data-wtrule="${k}"${rules[k] === 'true' ? ' checked' : ''}>${t} <small class="mono">${k}</small></label>`).join('')}</div>` : '<p class="note">当前版本的游戏规则暂不支持局外修改，请在游戏内使用 /gamerule 调整。</p>'}
             <div class="actions"><button type="button" class="btn pri" data-act="wt-save">${icon('check')}保存</button></div>`;
     } else {
         body = `${seg('wt-dim', DIMS, d.dim)}
             <div class="wt-map" id="wtMap"><canvas id="wtCv"></canvas><span class="wt-coord mono" id="wtCoord"></span></div>
-            <p class="note">${icon('home', 12)} 出生点 · 紫点是上次退出的位置</p>`;
+            <p class="note">${icon('home', 12)} 出生点 · 紫色标记为上次退出位置</p>`;
     }
     return `<section class="drawer wide" role="dialog" aria-label="世界工具">
         <header class="dr-head"><h2>${esc(w?.name || d.world)}</h2>${seg('wt-tab', [['map', '地图'], ['find', '查找'], ['edit', '设置']], d.tab)}<span class="sp"></span><button type="button" class="iconbtn" data-act="dr-close" aria-label="关闭" title="关闭（Esc）">${icon('x')}</button></header>
@@ -263,7 +263,7 @@ export function createWorldTool(api) {
                     draw();
                 });
             },
-            'wt-tp': (el) => navigator.clipboard.writeText(el.dataset.v).then(() => toast(`复制了 ${el.dataset.v}`)),
+            'wt-tp': (el) => navigator.clipboard.writeText(el.dataset.v).then(() => toast(`已复制：${el.dataset.v}`)),
             'wt-time': (el) => {
                 S.drawer.time = el.dataset.v;
                 api.paintDrawer();
@@ -288,7 +288,7 @@ export function createWorldTool(api) {
                 if (Object.keys(rules).length) patch.rules = rules;
                 try {
                     const r = await invoke('world_edit', { dir: i.dir, name: i.name, world: x.world, patch });
-                    toast(r.changed.length ? `改好了：${[...new Set(r.changed)].join('、')}。改之前的样子在「历史」里` : '没有要改的');
+                    toast(r.changed.length ? `已保存修改（${[...new Set(r.changed)].join('、')}），原存档已备份至「历史」` : '没有需要保存的更改');
                     x.rules = null;
                     api.refreshWorlds?.(i);
                     api.paintDrawer();

@@ -8,13 +8,13 @@ const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([v, t
 function line(u) {
     const s = u.status;
     switch (s.phase) {
-        case 'checking': return '正在看有没有新版本…';
-        case 'latest': return '已经是最新版本';
-        case 'downloading': return `正在下 ${esc(s.latest)}（${s.pct}%）`;
-        case 'ready': return `${esc(s.latest)} 已下好，重启生效`;
-        case 'manual': return `有新版本 ${esc(s.latest)}。${esc(s.error)}`;
-        case 'error': return `没看成：${esc(s.error)}`;
-        default: return u.auto ? '' : '自动更新关着';
+        case 'checking': return '正在检查更新…';
+        case 'latest': return '已是最新版本';
+        case 'downloading': return `正在下载 ${esc(s.latest)}（${s.pct}%）`;
+        case 'ready': return `${esc(s.latest)} 已就绪，重启后生效`;
+        case 'manual': return `发现新版本 ${esc(s.latest)}：${esc(s.error)}`;
+        case 'error': return `检查失败：${esc(s.error)}`;
+        default: return u.auto ? '' : '自动更新已关闭';
     }
 }
 
@@ -24,12 +24,12 @@ export function updatePanel(c) {
     if (!u) return '';
     const s = u.status;
     const busy = s.phase === 'checking' || s.phase === 'downloading';
-    return `<section class="panel" id="updPanel"><h2 class="ph">更新</h2>
+    return `<section class="panel" id="updPanel"><h2 class="ph">软件更新</h2>
         <div class="kv"><div class="k"><b>LeafStarter ${esc(u.version)}${u.portable ? ' · 便携版' : ''}</b><small>${line(u)}</small>
             ${s.phase === 'downloading' ? `<div class="bar" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pct}%"></i></div>` : ''}
             ${(s.phase === 'ready' || s.phase === 'manual') && s.notes ? `<small class="upd-notes">${esc(s.notes)}</small>` : ''}</div>
-            <div class="v">${s.phase === 'ready' ? `<button type="button" class="btn sm pri" data-act="upd-restart">${icon('refresh', 13)}现在重启</button>` : `<button type="button" class="btn sm" data-act="upd-check"${busy ? ' disabled' : ''}>${icon('refresh', 13)}检查更新</button>`}</div></div>
-        <div class="kv"><div class="k"><b>自动更新</b><small>下好后，下次打开就是新版本</small></div>
+            <div class="v">${s.phase === 'ready' ? `<button type="button" class="btn sm pri" data-act="upd-restart">${icon('refresh', 13)}立即重启</button>` : `<button type="button" class="btn sm" data-act="upd-check"${busy ? ' disabled' : ''}>${icon('refresh', 13)}检查更新</button>`}</div></div>
+        <div class="kv"><div class="k"><b>自动更新</b><small>后台下载更新，下次启动时自动应用</small></div>
             <div class="v"><input type="checkbox" class="switch" id="updAuto"${u.auto ? ' checked' : ''} aria-label="自动更新"></div></div>
         <div class="kv"><div class="k"><b>更新频道</b></div>
             <div class="v">${seg('upd-chan', [['stable', '正式版'], ['beta', '测试版']], u.channel)}</div></div>
@@ -44,7 +44,7 @@ export function createUpdate(api) {
     async function load() {
         R.update = await invoke('update_status').catch(() => null);
         const s = R.update?.status;
-        if (s?.updatedFrom) toast(`已经更新到 ${R.update.version}${s.notes ? `：${s.notes}` : ''}`, { ms: 9000 });
+        if (s?.updatedFrom) toast(`已更新至 ${R.update.version}${s.notes ? `：${s.notes}` : ''}`, { ms: 9000 });
         if (s?.phase === 'ready') told = s.latest;
         repaint();
     }
@@ -56,7 +56,7 @@ export function createUpdate(api) {
         // 下好了：右下角说一声（同一个版本只说一次）
         if (s.phase === 'ready' && told !== s.latest) {
             told = s.latest;
-            toast(`新版本 ${s.latest} 下好了，关掉启动器再打开就是新版本`, { ms: 12000, action: { label: '现在重启', run: () => actions['upd-restart']() } });
+            toast(`新版本 ${s.latest} 已就绪，重启启动器后生效`, { ms: 12000, action: { label: '立即重启', run: () => actions['upd-restart']() } });
         }
         if (S.page === 'settings') {
             // 下载中只改进度条，别整页重画
@@ -122,7 +122,7 @@ function licRows(query) {
     const q = (query || '').trim().toLowerCase();
     if (!q || !LIC?.crates) return '';
     const shown = LIC.crates.filter((x) => x[0].toLowerCase().includes(q) || x[2].toLowerCase().includes(q));
-    return `<div class="mini-rows lic-list">${shown.slice(0, 60).map(([n, ver, l, r]) => `<div class="mrow"><span class="tx"><span class="nm">${esc(n)} <span class="mono">${esc(ver)}</span></span><span class="sb">${esc(l)}${r ? ` · <span class="mono">${esc(r)}</span>` : ''}</span></span></div>`).join('') || '<div class="mrow"><span class="note">没找到</span></div>'}${shown.length > 60 ? `<div class="mrow"><span class="note">还有 ${shown.length - 60} 个，再多打几个字</span></div>` : ''}</div>`;
+    return `<div class="mini-rows lic-list">${shown.slice(0, 60).map(([n, ver, l, r]) => `<div class="mrow"><span class="tx"><span class="nm">${esc(n)} <span class="mono">${esc(ver)}</span></span><span class="sb">${esc(l)}${r ? ` · <span class="mono">${esc(r)}</span>` : ''}</span></span></div>`).join('') || '<div class="mrow"><span class="note">未找到匹配项</span></div>'}${shown.length > 60 ? `<div class="mrow"><span class="note">还有 ${shown.length - 60} 项，请输入更多关键词筛选</span></div>` : ''}</div>`;
 }
 
 export function realAboutDrawer(c) {
@@ -130,32 +130,32 @@ export function realAboutDrawer(c) {
     const v = c.R.info?.version || '';
     if (!LIC) loadLic(API);
     const d = c.S.drawer;
-    let deps = '<span class="note">正在读清单…</span>';
-    if (LIC?.error) deps = '<span class="note">清单没读到，安装目录里的 THIRD-PARTY-LICENSES.txt 是一样的内容</span>';
+    let deps = '<span class="note">正在加载许可清单…</span>';
+    if (LIC?.error) deps = '<span class="note">无法读取清单，可查阅安装目录中的 THIRD-PARTY-LICENSES.txt</span>';
     else if (LIC) {
         const by = {};
         for (const [, , l] of LIC.crates) by[l] = (by[l] || 0) + 1;
         const top = Object.entries(by).sort((a, b) => b[1] - a[1]);
         deps = `<div class="mini-rows">${LIC.web.map((w) => `<div class="mrow"><span class="tx"><span class="nm">${esc(w.name)}</span><span class="sb">${esc(w.license)}</span></span></div>`).join('')}
-            <div class="mrow"><span class="tx"><span class="nm">Rust 依赖 ${LIC.crates.length} 个</span><span class="sb wrap">${top.map(([k, n]) => `${esc(k)} ${n}`).join(' · ')}</span></span></div></div>
-            <label class="field" for="licQ"><span>找一个依赖</span><input id="licQ" type="search" value="${esc(d.q || '')}" placeholder="名字或许可，比如 tokio、MPL" autocomplete="off"></label>
+            <div class="mrow"><span class="tx"><span class="nm">开源组件（共 ${LIC.crates.length} 项）</span><span class="sb wrap">${top.map(([k, n]) => `${esc(k)} ${n}`).join(' · ')}</span></span></div></div>
+            <label class="field" for="licQ"><span>搜索组件</span><input id="licQ" type="search" value="${esc(d.q || '')}" placeholder="输入组件名或许可协议" autocomplete="off"></label>
             <div id="licList">${licRows(d.q)}</div>
-            <details class="lic-texts"><summary>许可原文（${LIC.texts.length} 份）</summary>${LIC.texts.map((t) => `<details><summary>${esc(t.name)} · ${t.users.length} 个依赖</summary><p class="note">${esc(t.users.join('、'))}</p><pre class="mono">${esc(t.text)}</pre></details>`).join('')}</details>
-            <small class="note">清单生成于 ${esc(LIC.generated)}，安装目录里也有一份 THIRD-PARTY-LICENSES.txt</small>`;
+            <details class="lic-texts"><summary>许可协议全文（${LIC.texts.length} 份）</summary>${LIC.texts.map((t) => `<details><summary>${esc(t.name)} · ${t.users.length} 个组件</summary><p class="note">${esc(t.users.join('、'))}</p><pre class="mono">${esc(t.text)}</pre></details>`).join('')}</details>
+            <small class="note">清单生成于 ${esc(LIC.generated)} · 完整文本见安装目录 THIRD-PARTY-LICENSES.txt</small>`;
     }
     return `<section class="drawer" role="dialog" aria-label="关于">
         <header class="dr-head"><h2>关于</h2><span class="sp"></span><button type="button" class="iconbtn" data-act="dr-close" aria-label="关闭" title="关闭（Esc）">${icon('x')}</button></header>
         <div class="dr-body">
-            ${e ? `<div class="about-h">${e.icon ? `<img src="${esc(e.icon)}" alt="" width="44" height="44">` : '<i class="leaf big" aria-hidden="true"></i>'}<span class="tx"><b>${esc(e.name)}</b><small>定制包作者：${esc(e.author || '没写')} · 签名指纹 <span class="mono">${esc(e.fingerprint)}</span></small></span></div>
-                <div class="based"><i class="leaf" aria-hidden="true"></i><span><b>基于 LeafStarter ${esc(v)}</b><small>这一行由程序固定显示，定制包里关不掉</small></span></div>` : `<div class="about-h"><i class="leaf big" aria-hidden="true"></i><span class="tx"><b>LeafStarter</b><small>${esc(v)}${c.R.update?.portable ? ' · 便携版' : ''}</small></span></div>`}
+            ${e ? `<div class="about-h">${e.icon ? `<img src="${esc(e.icon)}" alt="" width="44" height="44">` : '<i class="leaf big" aria-hidden="true"></i>'}<span class="tx"><b>${esc(e.name)}</b><small>作者：${esc(e.author || '未知')} · 签名 <span class="mono">${esc(e.fingerprint)}</span></small></span></div>
+                <div class="based"><i class="leaf" aria-hidden="true"></i><span><b>基于 LeafStarter ${esc(v)}</b><small>由 LeafStarter 核心驱动</small></span></div>` : `<div class="about-h"><i class="leaf big" aria-hidden="true"></i><span class="tx"><b>LeafStarter</b><small>${esc(v)}${c.R.update?.portable ? ' · 便携版' : ''}</small></span></div>`}
             <dl class="facts">
-                <dt>许可</dt><dd>Apache-2.0 · Copyright 2026 PingYi</dd>
-                <dt>源码</dt><dd class="mono">github.com/RiWuPingPY/LeafStarter</dd>
-                <dt>官网</dt><dd class="mono">leafstarter.pingyi.me</dd>
-                <dt>名称与署名</dt><dd>改源码另发请换名字，写明「基于 LeafStarter」（TRADEMARKS.md）</dd>
+                <dt>许可协议</dt><dd>Apache-2.0 · Copyright 2026 PingYi</dd>
+                <dt>项目源码</dt><dd class="mono">github.com/RiWuPingPY/LeafStarter</dd>
+                <dt>官方网站</dt><dd class="mono">leafstarter.pingyi.me</dd>
+                <dt>品牌声明</dt><dd>基于开源代码二次分发时请使用独立名称并注明基于 LeafStarter</dd>
             </dl>
-            <div class="field"><span>第三方作品</span>${deps}</div>
-            <p class="note">LeafStarter${e ? ` 和「${esc(e.name)}」` : ''}不是 Minecraft 官方产品，与 Mojang 和 Microsoft 无关。</p>
+            <div class="field"><span>第三方开源组件</span>${deps}</div>
+            <p class="note">LeafStarter${e ? ` 及「${esc(e.name)}」` : ''}非 Minecraft 官方产品，未获 Mojang 或 Microsoft 批准或关联。</p>
         </div>
     </section>`;
 }

@@ -71,7 +71,7 @@ export function createServers(api) {
             const d = S.drawer;
             const i = api.cur();
             const form = { name: d.name || '', host: (d.host || '').trim(), sshPort: Number(d.port) || 22, user: d.user || 'root', password: d.mode === 'pw' ? val('#saPass') : null, keyText: d.mode === 'key' ? d.keyText || null : null, inst: i.id };
-            if (!form.host) return toast('填一下服务器 IP');
+            if (!form.host) return toast('请输入服务器 IP');
             d.state = 'busy';
             d.error = '';
             api.paintDrawer();
@@ -79,7 +79,7 @@ export function createServers(api) {
                 const v = await invoke('server_add_ssh', { form });
                 api.closeDrawer();
                 await load();
-                toast(`连上了「${v.name}」，启动器的密钥已经装好，密码没有保存。点「开服」就开始`, { ms: 7000 });
+                toast(`已连接「${v.name}」，SSH 密钥已配置，点击「开始部署」即可开服`, { ms: 7000 });
             } catch (e) {
                 d.state = '';
                 d.error = String(e);
@@ -98,7 +98,7 @@ export function createServers(api) {
             const d = S.drawer;
             d.base = val('#paBase').trim();
             d.key = val('#paKey').trim() || d.key;
-            if (!d.base || !d.key) return toast('填面板地址和 API Key');
+            if (!d.base || !d.key) return toast('请输入面板地址与 API Key');
             d.state = 'busy';
             d.error = '';
             api.paintDrawer();
@@ -121,13 +121,13 @@ export function createServers(api) {
             const x = d.list?.[d.pick];
             if (!x) return;
             const addr = val('#paAddr').trim();
-            if (!addr) return toast('填一下朋友连的地址');
+            if (!addr) return toast('请输入游戏连接地址');
             try {
                 await invoke('panel_add', { form: { kind: d.pk, base: d.base, key: d.key, panelInst: x.id, panelDaemon: x.daemon, name: x.name || '面板服', inst: api.cur().id, address: addr } });
                 api.closeDrawer();
                 await load();
                 enter();
-                toast('加好了');
+                toast('服务器已添加');
             } catch (e) {
                 d.error = String(e);
                 api.paintDrawer();
@@ -139,7 +139,7 @@ export function createServers(api) {
             try {
                 await invoke('server_setup', { id, only: null });
                 if (S.drawer?.kind === 'srvcfg') api.closeDrawer();
-                toast('开始开服了，每一步都显示在这里；装 Forge 这类服务端要几分钟');
+                toast('开始部署服务器，安装服务端可能需要数分钟');
             } catch (e) {
                 fail(e);
             }
@@ -149,11 +149,11 @@ export function createServers(api) {
             const s = byId(el.dataset.id);
             if (!s?.failed) return;
             const title = STEPS.find((x) => x[0] === s.failed[0])?.[1] || s.failed[0];
-            api.agent?.ask?.(`我在用 LeafStarter 的开服剧本给服务器「${s.name}」（${s.mc} ${s.loader || '原版'}）开服，「${title}」这一步失败了。输出的最后几行：\n\n${s.failed[1].split('\n').slice(-30).join('\n')}\n\n帮我看看是什么原因、该怎么处理。`);
+            api.agent?.ask?.(`我在部署服务器「${s.name}」（${s.mc} ${s.loader || '原版'}）时，「${title}」步骤失败。日志末尾如下：\n\n${s.failed[1].split('\n').slice(-30).join('\n')}\n\n请帮我分析原因并给出修复方案。`);
         },
         'srv-power': async (el) => {
             const { id, v } = el.dataset;
-            if (v === 'stop' && !(await ask('停掉服务器？在线的玩家会被踢出去。'))) return;
+            if (v === 'stop' && !(await ask('确定停止服务器吗？当前在线玩家将断开连接。'))) return;
             el.disabled = true;
             try {
                 toast(await invoke('server_power', { id, action: v }));
@@ -170,7 +170,7 @@ export function createServers(api) {
         'srv-log': async (el) => {
             const d = S.drawer;
             try {
-                d.log = (await invoke('server_log', { id: el.dataset.id, lines: 300 })) || '（还没有日志）';
+                d.log = (await invoke('server_log', { id: el.dataset.id, lines: 300 })) || '（暂无日志）';
             } catch (e) {
                 d.log = String(e);
             }
@@ -199,7 +199,7 @@ export function createServers(api) {
             try {
                 if (s.kind === 'ssh') await invoke('server_setup', { id: s.id, only: ['mods'] });
                 else await invoke('panel_sync_mods', { id: s.id });
-                toast('开始同步 Mod（只传服务端要的），进度在「任务」页；完了重启服务器生效');
+                toast('正在同步服务端 Mod，进度见「任务」页，完成后需重启服务器生效');
             } catch (e) {
                 fail(e);
             }
@@ -221,17 +221,17 @@ export function createServers(api) {
             api.closePop();
             try {
                 await invoke('server_world_down', { id: el.dataset.id });
-                toast('开始拉世界，进度在「任务」页；拉完在「存档」里');
+                toast('正在下载服务端存档，进度见「任务」页');
             } catch (e) {
                 fail(e);
             }
         },
         'srv-up': async (el) => {
             api.closePop();
-            if (!(await ask('把这个世界传上去当服务器的世界？服务器上原来的会先备份，服务器会重启一下。'))) return;
+            if (!(await ask('确定将此存档上传为服务器存档吗？原服务端存档将自动备份并重启服务器。'))) return;
             try {
                 await invoke('server_world_up', { id: el.dataset.id, world: el.dataset.v });
-                toast('开始上传，进度在「任务」页');
+                toast('正在上传存档，进度见「任务」页');
             } catch (e) {
                 fail(e);
             }
@@ -248,7 +248,7 @@ export function createServers(api) {
                 await invoke('server_set', { id: d.id, patch });
                 await load();
                 api.paintDrawer();
-                toast(s.setup ? '存好了。重新跑一遍剧本才会用到服务器上' : '存好了');
+                toast(s.setup ? '已保存，点击「重新部署」后生效' : '已保存');
             } catch (e) {
                 fail(e);
             }
@@ -260,7 +260,7 @@ export function createServers(api) {
         'srv-fw': async (el) => {
             const ak = val('#fwAk').trim();
             const sk = val('#fwSk').trim();
-            if (!ak || !sk) return toast('两个都要填');
+            if (!ak || !sk) return toast('请完整填写密钥信息');
             el.disabled = true;
             try {
                 toast(await invoke('server_firewall', { id: el.dataset.id, provider: S.drawer.prov || 'aliyun', ak, sk }), { ms: 7000 });
@@ -274,7 +274,7 @@ export function createServers(api) {
             el.disabled = false;
         },
         'srv-harden': async (el) => {
-            if (!(await ask('关掉这台服务器的密码登录？以后只能用密钥登录（启动器已经确认过密钥能用）。如果你自己还要用密码登录，先别关。'))) return;
+            if (!(await ask('确定禁用该服务器的密码登录吗？禁用后仅允许使用 SSH 密钥连接。'))) return;
             try {
                 toast(await invoke('server_harden', { id: el.dataset.id }));
             } catch (e) {
@@ -282,24 +282,24 @@ export function createServers(api) {
             }
         },
         'srv-retrust': async (el) => {
-            if (!(await ask('只有在你重装过服务器系统时才需要重新信任。如果没重装过，指纹变了可能是有人在冒充这台服务器。确定重新信任？'))) return;
+            if (!(await ask('仅在重装服务器系统后需要重新信任主机指纹，确定继续吗？'))) return;
             try {
                 const fp = await invoke('server_retrust', { id: el.dataset.id });
                 await load();
                 api.paintDrawer();
-                toast(`重新记下了服务器身份：${fp}`);
+                toast(`已更新主机指纹：${fp}`);
             } catch (e) {
                 fail(e);
             }
         },
         'srv-del': async (el) => {
             const s = byId(el.dataset.id);
-            if (!s || !(await ask(`从启动器里移除「${s.name}」？服务器上的东西不动。`))) return;
+            if (!s || !(await ask(`确定从启动器移除「${s.name}」吗？云服务器上的数据不会被删除。`))) return;
             await invoke('server_remove', { id: s.id }).catch(fail);
             api.closeDrawer();
             await load();
         },
-        'srv-copy': (el) => navigator.clipboard.writeText(el.dataset.v).then(() => toast('复制好了'), () => toast('复制不了')),
+        'srv-copy': (el) => navigator.clipboard.writeText(el.dataset.v).then(() => toast('已复制'), () => toast('复制失败')),
     };
 
     return {
@@ -311,7 +311,7 @@ export function createServers(api) {
             if (t.id === 'saKey' && t.files?.[0]) {
                 const f = t.files[0];
                 if (f.size > 64 * 1024) {
-                    toast('这个文件太大了，不像密钥');
+                    toast('文件过大，请选择有效的 SSH 密钥文件');
                     return true;
                 }
                 f.text().then((txt) => {

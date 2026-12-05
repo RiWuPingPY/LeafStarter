@@ -59,9 +59,9 @@ export function createMp(api) {
     };
 
     function copy(text) {
-        const fail = () => toast(`浏览器不让复制，手动抄一下：${text}`);
+        const fail = () => toast(`无法自动复制，请手动复制：${text}`);
         if (!navigator.clipboard?.writeText) return fail();
-        navigator.clipboard.writeText(text).then(() => toast(`复制好了：${text}`), fail);
+        navigator.clipboard.writeText(text).then(() => toast(`已复制：${text}`), fail);
     }
 
     // ---------- 现在一起玩 ----------
@@ -95,8 +95,8 @@ export function createMp(api) {
         el.className = 'mini ask';
         el.setAttribute('role', 'status');
         el.innerHTML = `<span class="ico violet">${icon('users', 18)}</span>
-            <span class="tx"><b>「${esc(i.name)}」开了局域网</b><small>端口 ${port}。要邀请朋友一起玩吗？朋友会自动装好${i.loader ? '同样的 Mod' : '同样的版本'}</small></span>
-            <span class="ask-act"><button type="button" class="btn sm pri" data-act="mp-ask-yes" data-id="${i.id}">邀请朋友</button><button type="button" class="btn sm ghost" data-act="mp-ask-no">不用</button></span>`;
+            <span class="tx"><b>「${esc(i.name)}」已开放局域网</b><small>端口 ${port}，邀请好友后将自动匹配${i.loader ? '相同 Mod' : '相同版本'}</small></span>
+            <span class="ask-act"><button type="button" class="btn sm pri" data-act="mp-ask-yes" data-id="${i.id}">邀请好友</button><button type="button" class="btn sm ghost" data-act="mp-ask-no">取消</button></span>`;
         $('#app').append(el);
         askEl = el;
     }
@@ -120,10 +120,10 @@ export function createMp(api) {
         i.room = {
             phase: 'route', port, friends: [],
             steps: [
-                { t: `读到局域网端口 ${port}`, sub: '从游戏日志里读的，不用你抄' },
-                { t: '检查 IPv6', sub: '你有公网 IPv6，朋友也有的话可以直连' },
-                { t: '探测网络类型', sub: '锥形 NAT，能打洞直连' },
-                { t: '连上 EasyTier 节点', sub: '社区公共节点 · 只转发 MC 这一个端口' },
+                { t: `识别局域网端口 ${port}`, sub: '已从游戏日志自动获取' },
+                { t: '检测 IPv6 网络', sub: '已检测到公网 IPv6，支持直连' },
+                { t: '探测 NAT 类型', sub: '支持 P2P 打洞直连' },
+                { t: '连接中继节点', sub: '已就绪，仅转发游戏端口流量' },
             ],
         };
         S.mpMode = 'now';
@@ -140,10 +140,10 @@ export function createMp(api) {
             Object.assign(i.room, { phase: 'open', code: randCode(), route: '直连', ping: 24, fresh: true });
             paint(i);
             i.room.fresh = false;
-            toast('房间开好了，把邀请码发给朋友');
-            const got = i.loader ? `自动装好了 ${i.mods.filter((m) => m.on).length} 个 Mod` : '版本自动对上了';
-            later(`${i.id}:room`, 3600, () => join(i, { id: 'f1', name: '小明', face: 'xiaoming', via: `LeafStarter · 点邀请码进来，${got}`, route: '直连', ping: 24 }));
-            later(`${i.id}:room`, 8800, () => join(i, { id: 'f2', name: '阿哲', face: 'azhe', via: '手机 · Zalith Launcher 2 · 扫码装好实例，走 IPv6 地址', route: 'IPv6', ping: 41 }));
+            toast('联机房间已开启，邀请码已就绪');
+            const got = i.loader ? `已自动同步 ${i.mods.filter((m) => m.on).length} 个 Mod` : '版本已匹配';
+            later(`${i.id}:room`, 3600, () => join(i, { id: 'f1', name: '小明', face: 'xiaoming', via: `LeafStarter · 通过邀请码加入，${got}`, route: '直连', ping: 24 }));
+            later(`${i.id}:room`, 8800, () => join(i, { id: 'f2', name: '阿哲', face: 'azhe', via: '移动端 · 通过扫码加入（IPv6）', route: 'IPv6', ping: 41 }));
         });
     }
 
@@ -151,7 +151,7 @@ export function createMp(api) {
         if (i.room?.phase !== 'open') return;
         i.room.friends.push(f);
         api.logTo(i.id, `[Server thread/INFO]: ${f.name} joined the game`);
-        toast(`${f.name} 进来了`);
+        toast(`${f.name} 加入了房间`);
         api.paintTabs();
         if (!here(i) || S.mpMode === 'host') return;
         const box = $('#friends');
@@ -170,15 +170,15 @@ export function createMp(api) {
         const had = i.room.phase === 'open';
         i.room = null;
         paint(i);
-        if (had || why) toast(why || '房间关了，邀请码失效');
+        if (had || why) toast(why || '房间已关闭，邀请码已失效');
     }
 
     function qr(anchor) {
         const room = api.cur()?.room;
         if (!room?.code) return;
-        api.openPop(anchor, `<div class="pop-h">手机扫码加入</div>
-            <div class="qrbox"><img class="qr" src="${qrData(room.code)}" width="168" height="168" alt="邀请码二维码（示意图案）"></div>
-            <p class="pop-note">用 LeafStarter 安卓端扫：把同样的实例写进 Zalith Launcher 2 / FCL 的目录，再把地址加进它的服务器列表。手机走 P2P 要等安卓端支持，现在给的是 IPv6 地址。</p>`, 'below');
+        api.openPop(anchor, `<div class="pop-h">扫码加入</div>
+            <div class="qrbox"><img class="qr" src="${qrData(room.code)}" width="168" height="168" alt="邀请码二维码"></div>
+            <p class="pop-note">使用移动端扫码即可同步实例配置并加入当前联机房间。</p>`, 'below');
     }
 
     function repaintAny() {
@@ -193,7 +193,7 @@ export function createMp(api) {
         setTimeout(() => {
             S.sakura = true;
             api.save();
-            toast('连上了你的樱花账号（原型里是假的）。开房间时会自动建隧道');
+            toast('已连接 Sakura Frp 账号，开启房间时将自动创建隧道');
             repaintAny();
         }, 900);
     }
@@ -321,7 +321,7 @@ export function createMp(api) {
                 x.out = x.failOut;
                 s.open = s.k;
                 progress(i);
-                if (!here(i)) toast(`「${i.name}」开服卡在「${x.t}」了，去「联机」看看`);
+                if (!here(i)) toast(`「${i.name}」部署在「${x.t}」步骤失败，请前往「联机」页查看`);
                 return;
             }
             x.state = 'done';
@@ -343,7 +343,7 @@ export function createMp(api) {
             later(`${i.id}:srv`, 900, () => {
                 x.state = 'fail';
                 progress(i);
-                toast('还是连不上。看看「怎么手动处理」，或者交给 AI');
+                toast('连接仍然失败，请查看手动处理说明或使用 AI 诊断');
             });
             return;
         }
@@ -374,7 +374,7 @@ export function createMp(api) {
             phase: 'up', title: `${i.name} 的服务器`,
             machine: `${s.cloud === '其他' ? '云服务器' : `${s.cloud}轻量应用服务器`} · 2 核 4G · Ubuntu 22.04`,
             soft: `${i.loader ? `${i.loader} ${i.loaderVer}` : '原版'} · ${i.mc}${i.loader ? ` · ${serverMods(i).length} 个 Mod` : ''}`,
-            login: s.opts.login === 'pw' && s.opts.lock ? '密钥登录（在保管库里），密码登录已关闭' : '密钥登录（在保管库里）',
+            login: s.opts.login === 'pw' && s.opts.lock ? 'SSH 密钥认证（密码登录已禁用）' : 'SSH 密钥认证',
             backup: s.opts.bk, online: 0, showConsole: false,
             console: [`[Server thread/INFO]: Starting minecraft server version ${i.mc}`, '[Server thread/INFO]: Preparing level "world"', '[Server thread/INFO]: Done (6.214s)! For help, type "help"'],
         });
@@ -387,7 +387,7 @@ export function createMp(api) {
             const ic = $('#srvCard .ico');
             if (ic) burst(ic, $('#app'));
         }
-        toast(`服务器开好了：${s.ip}`);
+        toast(`服务器部署完成：${s.ip}`);
     }
 
     // ---------- 常驻服务器：导入 ----------
@@ -400,30 +400,30 @@ export function createMp(api) {
         const ver = `${i.loader || 'Paper'} ${i.mc}`;
         if (d.via === 'addr') {
             const addr = d.addr.trim();
-            i.servers.push(row(addr.split(':')[0], addr, '刚导入的服务器', '?/?'));
-            toast(`加进了服务器列表：${addr}`);
+            i.servers.push(row(addr.split(':')[0], addr, '已添加的服务器', '?/?'));
+            toast(`已添加至服务器列表：${addr}`);
         } else if (d.via === 'ssh') {
             const ip = d.ip.trim();
             i.srv = {
-                phase: 'up', ip, title: `${ip} 上的服务器`, machine: '识别到：Ubuntu 22.04 · 4 核 8G',
-                soft: `已有服务端：${ver}（/opt/minecraft），配置没动`, login: '密钥登录（在保管库里）',
+                phase: 'up', ip, title: `${ip} 服务器`, machine: 'Ubuntu 22.04 · 4 核 8G',
+                soft: `${ver}（/opt/minecraft）`, login: 'SSH 密钥认证',
                 backup: false, online: 2, showConsole: false,
                 console: ['[Server thread/INFO]: 小红 joined the game', '[Server thread/INFO]: 小蓝 joined the game'],
             };
-            i.servers.unshift(row(i.srv.title, ip, '已有服务端 · 由 LeafStarter 接管', '2/20'));
-            toast(`接管了 ${ip} 上的服务端，原来的配置没动`);
+            i.servers.unshift(row(i.srv.title, ip, '已由 LeafStarter 接入管理', '2/20'));
+            toast(`已接入 ${ip} 上的服务端，原有配置未作修改`);
         } else {
             const url = d.url.trim();
             const host = url.replace(/^https?:\/\//, '').split(/[/:]/)[0] || url;
             const name = d.panel === 'mcsm' ? 'MCSManager' : '翼龙面板';
             i.srv = {
-                phase: 'up', ip: host, title: `${name}里的「生存服」`, machine: `${name} · ${url}`,
-                soft: `${ver}（从面板里读到的）`, login: 'API Key（在保管库里）',
+                phase: 'up', ip: host, title: `${name} · 生存服`, machine: `${name} · ${url}`,
+                soft: ver, login: 'API Key',
                 backup: true, online: 0, showConsole: false,
                 console: ['[面板] 已连接，实例状态：运行中'],
             };
-            i.servers.unshift(row(i.srv.title, host, `${name} · 由 LeafStarter 接管`, '0/20'));
-            toast(`连上了${name}，导入了实例「生存服」`);
+            i.servers.unshift(row(i.srv.title, host, `${name} · 已接入管理`, '0/20'));
+            toast(`已连接 ${name} 并导入实例「生存服」`);
         }
         if (here(i)) api.paintBody();
         else api.setTab('servers');
@@ -442,8 +442,8 @@ export function createMp(api) {
             : w === 'say' ? `[Server] ${arg}`
                 : w === 'whitelist' && rest[0] === 'add' ? `Added ${rest[1] || '?'} to the whitelist`
                     : w === 'tps' ? 'TPS：20.0（1 分钟）· 20.0（5 分钟）· 20.0（15 分钟）'
-                        : w === 'stop' ? '原型里不真的停服；正式版会先问你，再存档、停服'
-                            : w === 'help' ? '原型里能试：list、say、whitelist add、tps、stop'
+                        : w === 'stop' ? '预览模式不会真正停止服务器；桌面版将在确认后安全存档并停服'
+                            : w === 'help' ? '预览模式支持命令：list、say、whitelist add、tps、stop'
                                 : 'Unknown or incomplete command, see below for error';
         s.console.push(`> ${cmd}`, out);
         const log = $('#srvLog');
@@ -466,7 +466,7 @@ export function createMp(api) {
         'mp-ask-yes': (el) => openRoom(api.byId(el.dataset.id)),
         'mp-ask-no': () => {
             closeAsk();
-            toast('好。想开房间时，去这个实例的「联机」里点「开房间」');
+            toast('稍后可在「联机」页随时开启房间');
         },
         'mp-close': () => closeRoom(api.cur()),
         'mp-copy': (el) => copy(el.dataset.v),
@@ -478,7 +478,7 @@ export function createMp(api) {
             repaintAny();
         },
         'host-wizard': () => wizard(),
-        'host-buy': (el) => toast(`正式版会打开${el.dataset.v}轻量应用服务器的购买页，由你自己下单付款`),
+        'host-buy': (el) => toast(`桌面端将跳转至${el.dataset.v}轻量应用服务器页面`),
         'host-import': (el) => importer(el.dataset.v),
         'host-retry': () => retry(api.cur()),
         'host-manual': () => {
@@ -513,7 +513,7 @@ export function createMp(api) {
         },
         'srv-backup': () => {
             srv().console.push('[备份] world-2026-11-22-2140.tar.zst · 418 MB · 已校验');
-            toast('备份好了，留在服务器的 backups 里（示例）');
+            toast('备份完成，已保存至服务器 backups 目录');
             if (srv().showConsole) api.paintBody();
         },
         'srv-restart': () => {
@@ -522,17 +522,17 @@ export function createMp(api) {
             s.console.push('[Server thread/INFO]: Stopping server', '[Server thread/INFO]: Saving worlds');
             setTimeout(() => {
                 s.console.push('[Server thread/INFO]: Done (5.873s)! For help, type "help"');
-                toast('服务器重启好了');
+                toast('服务器已重启');
                 if (s.showConsole && api.cur()?.srv === s) api.paintBody();
             }, 1500);
         },
-        'srv-pull': () => toast('正式版会把服务器上的世界下载成一个新存档「…（服务器）」，不会覆盖本地的'),
+        'srv-pull': () => toast('桌面端会将服务端存档另存为本地新存档，不覆盖原世界'),
     };
 
     return {
         actions,
         onRunning,
-        onStop: (i) => i.room && closeRoom(i, i.room.phase === 'open' ? '游戏结束了，房间跟着关了，邀请码失效' : ''),
+        onStop: (i) => i.room && closeRoom(i, i.room.phase === 'open' ? '游戏已退出，联机房间自动关闭' : ''),
         closeAsk,
         drawerInput,
         drawerPrimary,

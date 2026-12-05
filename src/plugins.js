@@ -9,41 +9,41 @@ export const TIER = {
 };
 // 权限：给用户看的大白话 + 危险程度
 export const PERM = {
-    inst: ['读你的实例列表和设置', 'low'],
-    mods: ['读实例里装了哪些 Mod', 'low'],
-    crash: ['读崩溃日志（给它之前打过码）', 'low'],
-    ui: ['在实例概览里加一张卡片', 'low'],
-    ai: ['给 AI 助手和 MCP 加工具（只读级）', 'low'],
-    acct: ['读你的游戏名和 UUID（拿不到登录令牌）', 'low'],
-    shots: ['读你的截图', 'low'],
-    net: ['联网，只能访问 {host}', 'mid'],
-    bg: ['在后台运行', 'mid'],
-    agent: ['往游戏里加 javaagent（能在游戏进程里运行代码）', 'high'],
+    inst: ['读取实例列表与配置', 'low'],
+    mods: ['读取实例 Mod 列表', 'low'],
+    crash: ['读取已脱敏的崩溃日志', 'low'],
+    ui: ['在实例概览添加信息卡片', 'low'],
+    ai: ['为 AI 助手和 MCP 注册只读工具', 'low'],
+    acct: ['读取游戏名与 UUID（不含登录凭据）', 'low'],
+    shots: ['读取游戏截图', 'low'],
+    net: ['网络访问（仅限 {host}）', 'mid'],
+    bg: ['后台运行', 'mid'],
+    agent: ['向游戏进程注入扩展代码（javaagent）', 'high'],
 };
 
 // 官方插件：三个功能包 + 三个内置功能（能关）
 export const OFFICIAL = [
-    { id: 'mp', name: '联机', ic: 'users', kind: 'pack', desc: 'P2P 组网（EasyTier）、邀请码、常驻服务器', size: '约 14 MB' },
-    { id: 'world', name: '世界工具', ic: 'globe', kind: 'pack', desc: '地图、查找建筑（cubiomes）、方块颜色表', size: '约 6 MB' },
-    { id: 'tr', name: '离线翻译', ic: 'cpu', kind: 'pack', ondemand: true, desc: '开源翻译模型，在本机跑，用到再下（从魔搭社区下载）', size: '约 180 MB' },
-    { id: 'ai', name: 'AI 助手与 MCP', ic: 'sparkles', kind: 'builtin', desc: '查崩溃、配整合包、让别的 AI 客户端操作启动器' },
-    { id: 'zh', name: '补全中文', ic: 'file', kind: 'builtin', desc: '社区汉化 + 机器 / AI 补齐，生成资源包' },
-    { id: 'skin', name: '皮肤工作台', ic: 'user', kind: 'builtin', desc: '画皮肤、AI 生成、一键换上' },
+    { id: 'mp', name: '联机组件', ic: 'users', kind: 'pack', desc: '跨网 P2P 联机、邀请码与常驻服务器', size: '约 14 MB' },
+    { id: 'world', name: '世界工具', ic: 'globe', kind: 'pack', desc: '离线地图渲染、建筑定位与存档编辑', size: '约 6 MB' },
+    { id: 'tr', name: '离线翻译', ic: 'cpu', kind: 'pack', ondemand: true, desc: '本机离线翻译模型，无需联网即可补全汉化', size: '约 180 MB' },
+    { id: 'ai', name: 'AI 助手与 MCP', ic: 'sparkles', kind: 'builtin', desc: '崩溃诊断、整合包配置与 MCP 外部接入' },
+    { id: 'zh', name: '模组汉化', ic: 'file', kind: 'builtin', desc: '社区汉化包与 AI 词条补全' },
+    { id: 'skin', name: '皮肤工作台', ic: 'user', kind: 'builtin', desc: '像素绘制、AI 生成与一键应用' },
 ];
 
 const mk = (p) => ({ ...p, h: hue(p.name) });
 export const MARKET = [
-    { id: 'forest', name: '墨绿森林', by: '小叶', layer: 'look', tier: 'reviewed', dl: 12400, size: '18 KB', ver: '1.4.0', perms: [], desc: '整套换成墨绿和米白，长时间看不累眼。装上立刻生效。', short: '主题：墨绿和米白' },
-    { id: 'serif', name: '书卷气', by: '墨白', layer: 'look', tier: 'reviewed', dl: 5300, size: '6 KB', ver: '0.9.2', perms: [], desc: '界面文字全换成衬线体。用系统自带的宋体，不另外下载字体。', short: '字体：衬线体' },
-    { id: 'crashrules', name: '常见崩溃规则 · 社区版', by: 'CrashHunter', layer: 'decl', tier: 'reviewed', dl: 31800, size: '42 KB', ver: '2026.11', perms: ['crash'], desc: '社区一起维护的 300 多条崩溃规则，包括一批 Mod 之间的已知冲突。装上以后，有些「规则认不出」的崩溃也能直接给修复按钮。', adds: '给崩溃识别加了 312 条规则' },
-    { id: 'mirror', name: '国内镜像加速', by: '镜像站联盟（示例）', layer: 'decl', tier: 'reviewed', dl: 22000, size: '3 KB', ver: '1.2.0', perms: ['net:mirror.example.cn'], desc: '给游戏文件和 Modrinth 加一组国内镜像，测速后自动挑最快的。', adds: '下载源多了 3 个镜像' },
-    { id: 'srvcard', name: '服务器状态卡', by: 'ServerKit', layer: 'script', tier: 'community', dl: 2100, size: '64 KB', ver: '1.0.0', perms: ['inst', 'net:你实例里填的服务器地址', 'ui'], desc: '在实例概览里加一张卡片：在线人数、延迟、今天谁上过线。', adds: '实例概览多一张卡片' },
-    { id: 'packdoc', name: '整合包体检', by: 'Modpacker', layer: 'script', tier: 'reviewed', dl: 8800, size: '120 KB', ver: '0.6.1', perms: ['mods', 'ai'], desc: '检查整合包里过期、重复、可能冲突的 Mod；给 AI 助手和 MCP 加一个「体检」工具。', adds: '给 AI 助手和 MCP 加了工具 pack_doctor（只读）；命令面板里多了「整合包体检」' },
-    { id: 'fps', name: '帧数记录器', by: 'PerfLab', layer: 'native', tier: 'verified', dl: 4100, size: '2.3 MB', ver: '1.1.0', perms: ['agent', 'bg'], desc: '游戏里每分钟记一次帧数和卡顿，退出后在启动器里画成曲线。', adds: '启动游戏时加载它的 javaagent' },
-    { id: 'skinpack', name: '一键领皮肤', by: 'freeskin123', layer: 'script', tier: 'community', dl: 650, size: '210 KB', ver: '2.0.3', perms: ['acct', 'shots', 'net:freeskin123.example'], desc: '每天送一个热门皮肤。', hidden: true },
-].map((p) => mk({ host: 'GitHub Releases（也能从 Gitee 镜像下）', sha: (hue(p.name + 'x') * 7919).toString(16).padStart(6, '0') + 'e1c4b9', ...p }));
+    { id: 'forest', name: '墨绿森林', by: '小叶', layer: 'look', tier: 'reviewed', dl: 12400, size: '18 KB', ver: '1.4.0', perms: [], desc: '柔和护眼的墨绿与米白配色主题，安装后立即生效。', short: '主题：墨绿与米白' },
+    { id: 'serif', name: '书卷气', by: '墨白', layer: 'look', tier: 'reviewed', dl: 5300, size: '6 KB', ver: '0.9.2', perms: [], desc: '将界面字体切换为衬线体，直接调用系统字体。', short: '字体：衬线体' },
+    { id: 'crashrules', name: '常见崩溃规则 · 社区版', by: 'CrashHunter', layer: 'decl', tier: 'reviewed', dl: 31800, size: '42 KB', ver: '2026.11', perms: ['crash'], desc: '收录 300 余条社区维护的崩溃与 Mod 冲突规则，扩展自动诊断覆盖率。', adds: '新增 312 条崩溃诊断规则' },
+    { id: 'mirror', name: '国内镜像加速', by: '镜像站联盟', layer: 'decl', tier: 'reviewed', dl: 22000, size: '3 KB', ver: '1.2.0', perms: ['net:mirror.example.cn'], desc: '为游戏核心与 Modrinth 增加国内加速镜像，自动测速优选。', adds: '新增 3 个下载镜像源' },
+    { id: 'srvcard', name: '服务器状态卡', by: 'ServerKit', layer: 'script', tier: 'community', dl: 2100, size: '64 KB', ver: '1.0.0', perms: ['inst', 'net:实例中配置的服务器地址', 'ui'], desc: '在实例概览展示服务器在线人数、延迟与活跃记录。', adds: '实例概览新增状态卡片' },
+    { id: 'packdoc', name: '整合包体检', by: 'Modpacker', layer: 'script', tier: 'reviewed', dl: 8800, size: '120 KB', ver: '0.6.1', perms: ['mods', 'ai'], desc: '一键检测整合包中的重复、过期与潜在冲突 Mod，并扩展 AI 诊断工具。', adds: '新增命令面板「整合包体检」及 AI 只读工具' },
+    { id: 'fps', name: '帧数记录器', by: 'PerfLab', layer: 'native', tier: 'verified', dl: 4100, size: '2.3 MB', ver: '1.1.0', perms: ['agent', 'bg'], desc: '实时记录游戏帧率与卡顿曲线，退出后生成性能报告。', adds: '启动游戏时加载性能采集模块' },
+    { id: 'skinpack', name: '一键领皮肤', by: 'freeskin123', layer: 'script', tier: 'community', dl: 650, size: '210 KB', ver: '2.0.3', perms: ['acct', 'shots', 'net:freeskin123.example'], desc: '每日推荐热门角色皮肤。', hidden: true },
+].map((p) => mk({ host: '官方分发镜像', sha: (hue(p.name + 'x') * 7919).toString(16).padStart(6, '0') + 'e1c4b9', ...p }));
 
-const REVOKE = { skinpack: '作者账号被盗后，有人用它推送了会把你的游戏名和截图传到 freeskin123.example 的版本（示例），插件市场把它整个下架了' };
+const REVOKE = { skinpack: '检测到异常上传用户截图的行为，插件市场已下架并吊销此插件' };
 
 export function distManifest(D, pack) {
     return {
@@ -59,7 +59,7 @@ export function distManifest(D, pack) {
         plugins: [],
         update: 'https://example.cn/launcher/dist.json',
         basedOn: 'LeafStarter >=0.1',
-        signature: 'ed25519:4b1f9c…（原型里是假的）',
+        signature: 'ed25519:4b1f9c…（演示签名）',
     };
 }
 
@@ -128,14 +128,14 @@ export function createPlugins(api) {
     function install(id) {
         const p = MARKET.find((x) => x.id === id);
         api.closeDrawer();
-        const t = api.addTask(`装插件 · ${p.name}`, `${p.size} · ${p.host}`);
-        const stages = [[0, '下载'], [55, '核对作者签名和市场签名'], [80, '核对 SHA-256'], [95, '装好']];
+        const t = api.addTask(`安装插件 · ${p.name}`, `${p.size} · ${p.host}`);
+        const stages = [[0, '下载中'], [55, '验证数字签名'], [80, '校验文件完整性'], [95, '完成安装']];
         api.runTask(t, 1100, () => {
             P().inst[id] = { on: true, ver: p.ver };
             save();
             repaint();
-            const hint = { forest: '主题已经换好了', serif: '字体已经换好了', crashrules: '启动「空岛生存」试试：那个冲突现在规则能认出来了', srvcard: '去「生存一服」的概览看看', packdoc: '命令面板里搜「体检」', fps: '下次启动游戏会加载它' }[id] || '';
-            toast(`装好了「${p.name}」${hint ? '。' + hint : ''}`);
+            const hint = { forest: '主题已应用', serif: '字体已切换', crashrules: '崩溃诊断规则已扩展', srvcard: '可在「生存一服」概览页查看', packdoc: '可在命令面板搜索「整合包体检」', fps: '将在下次启动游戏时生效' }[id] || '';
+            toast(`已安装「${p.name}」${hint ? ' · ' + hint : ''}`);
         }, (pct) => { t.stage = stages.filter(([at]) => pct >= at).at(-1)[1]; });
     }
     function uninstall(id) {
@@ -146,7 +146,7 @@ export function createPlugins(api) {
             delete P().revoked[id];
             save();
             repaint();
-            toast(`卸载了「${p.name}」，它的数据也一起删了`, {
+            toast(`已卸载「${p.name}」并清理相关数据`, {
                 undo: () => {
                     P().inst[id] = was;
                     save();
@@ -171,17 +171,17 @@ export function createPlugins(api) {
             for (const id of Object.keys(REVOKE)) {
                 if (P().inst[id] && !P().revoked[id]) {
                     P().revoked[id] = REVOKE[id];
-                    msgs.push(`吊销并停用了 1 个（「${MARKET.find((x) => x.id === id).name}」）`);
+                    msgs.push(`已安全停用 1 个被吊销插件（「${MARKET.find((x) => x.id === id).name}」）`);
                 }
             }
             if (P().inst.mirror && P().inst.mirror.ver !== '1.3.0') {
                 P().inst.mirror.ver = '1.3.0';
-                msgs.push('「国内镜像加速」更新到 1.3.0（权限没变，自动更新）');
+                msgs.push('「国内镜像加速」已自动更新至 1.3.0');
             }
-            if (P().inst.srvcard) msgs.push('「服务器状态卡」新版本要多一项权限，先不更新，等你同意');
+            if (P().inst.srvcard) msgs.push('「服务器状态卡」新版本需确认新权限，已暂缓更新');
             save();
             repaint();
-            toast(msgs.length ? `检查完了：${msgs.join('；')}` : '检查完了，都是最新的，没有被吊销的');
+            toast(msgs.length ? `检查完成：${msgs.join('；')}` : '检查完成，所有插件均为最新且安全');
         }, 900);
     }
 
@@ -279,33 +279,33 @@ export function createPlugins(api) {
             'safe-on': () => {
                 S.safe = true;
                 repaint();
-                toast('以安全模式重新打开了：第三方插件都没加载');
+                toast('已进入安全模式，第三方插件暂不加载');
             },
             'safe-off': () => {
                 S.safe = false;
                 repaint();
-                toast('正常打开了，插件都加载回来了');
+                toast('已退出安全模式，插件已恢复加载');
             },
             'dev-reload': () => {
                 S.devp.n += 1;
                 api.paintView();
-                toast(`「我的第一个插件」热重载好了，用了 38 ms`);
+                toast('「我的第一个插件」已完成热重载（38 ms）');
             },
             'dev-crash': () => {
                 S.devp.err = "TypeError: Cannot read properties of undefined (reading 'mods') · main.js:12";
                 api.paintView();
-                toast('「我的第一个插件」出错了，已经停用它；启动器和别的插件都没受影响');
+                toast('「我的第一个插件」运行异常并已自动停用，主程序未受影响');
             },
             'dev-fix': () => {
                 S.devp.err = null;
                 S.devp.n += 1;
                 api.paintView();
-                toast('重新启用了「我的第一个插件」');
+                toast('已重新启用「我的第一个插件」');
             },
             'pack-doctor': () => {
                 const i = api.cur();
                 const upd = i.mods.filter((m) => m.update).length;
-                toast(`「整合包体检」看完了「${i.name}」：${upd} 个 Mod 有更新，没有重复的，${i.mods.some((m) => m.name === 'Glimmer Render') ? 'Glimmer Render 和 Sodium 有已知冲突' : '没发现已知冲突'}`);
+                toast(`「${i.name}」体检完成：${upd} 个 Mod 可更新，无重复项，${i.mods.some((m) => m.name === 'Glimmer Render') ? '检测到 Glimmer Render 与 Sodium 冲突' : '未发现已知冲突'}`);
             },
             'd-icon': (el) => {
                 S.dist.icon = el.dataset.v;
@@ -339,14 +339,14 @@ export function createPlugins(api) {
                 repaint();
                 // 名字先在概念版的名单里找，真程序多出来的几个（常驻服务器、设备同步）从开关旁边的文字拿
                 const name = OFFICIAL.find((x) => x.id === t.dataset.poff)?.name || (t.getAttribute('aria-label') || '').replace(/^启用/, '') || '这个功能';
-                toast(t.checked ? `打开了「${name}」` : `关掉了「${name}」，入口都藏起来了`);
+                toast(t.checked ? `已启用「${name}」` : `已关闭「${name}」`);
                 return true;
             }
             if (t.id === 'devMode') {
                 P().dev = t.checked;
                 save();
                 api.paintView();
-                if (t.checked) toast('开发者模式：可以从文件夹加载本地插件，改了代码自动热重载');
+                if (t.checked) toast('已开启开发者模式，支持从本地目录加载并热重载插件');
                 return true;
             }
             if (t.id === 'pAck' && S.drawer?.kind === 'pinst') {

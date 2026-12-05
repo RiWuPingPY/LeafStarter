@@ -65,7 +65,7 @@ export function createPluginHost(api) {
             const html = await invoke('plugin_file', { id, name: m?.main || 'index.html' });
             f.srcdoc = PRELUDE + html;
         } catch (e) {
-            f.srcdoc = `<p style="color:#b33">插件「${esc(s.name)}」打不开：${esc(String(e))}</p>`;
+            f.srcdoc = `<p style="color:#b33">无法加载插件「${esc(s.name)}」：${esc(String(e))}</p>`;
         }
         frames.set(f.contentWindow, id);
     }
@@ -91,7 +91,7 @@ export function createPluginHost(api) {
         'instance.launch': async (id, p) => {
             need(id, 'launch');
             const i = api.byId(p?.id) || api.cur();
-            if (!i || !(await ask(`插件「${scriptOf(id).name}」想启动「${i.name}」，允许吗？`))) throw new Error('用户没有允许');
+            if (!i || !(await ask(`插件「${scriptOf(id).name}」请求启动「${i.name}」，是否允许？`))) throw new Error('用户已拒绝');
             api.launch(i.id);
             return true;
         },
@@ -205,14 +205,14 @@ export function createPluginHost(api) {
                 const m = d.entry ? await invoke('plugin_market_install', { entry: d.entry, granted }) : await invoke('plugin_install', { path: d.path, granted });
                 api.closeDrawer();
                 await load();
-                toast(`装好了「${m.name}」，不用重启`);
+                toast(`已安装插件「${m.name}」`);
             } catch (e) {
                 toast(String(e), { ms: 8000 });
             }
         },
         'pl-del': async (el) => {
             const p = R.plug.plugins.find((x) => x.id === el.dataset.id);
-            if (!p || !(await ask(`卸载插件「${p.manifest.name}」？`))) return;
+            if (!p || !(await ask(`确定卸载插件「${p.manifest.name}」吗？`))) return;
             await invoke('plugin_remove', { id: p.id }).catch((e) => toast(String(e)));
             await load();
         },
@@ -233,7 +233,7 @@ export function createPluginHost(api) {
                 delete f.dataset.loaded;
                 fill(f);
             });
-            toast('重新加载了插件');
+            toast('插件已重新加载');
         },
     };
 

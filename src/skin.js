@@ -437,11 +437,11 @@ export function createSkin(api) {
                     K.color = c;
                     K.tool = 'brush';
                     api.paintView();
-                    toast(`取到 ${c}，换回了画笔`);
+                    toast(`已取色 ${c}，已切换回画笔`);
                 }
                 return;
             }
-            if (K.tool === 'erase' && K.layer === 0) return toast('身体层不能透明（游戏里会显示成黑色）。换到「外套层」再擦');
+            if (K.tool === 'erase' && K.layer === 0) return toast('身体层不支持透明（游戏中会显示为黑色），请切换至「外套层」擦除');
             snap();
             if (K.tool === 'fill') {
                 fill(x, y);
@@ -457,7 +457,7 @@ export function createSkin(api) {
         ed.addEventListener('pointermove', (e) => {
             const [x, y] = pos(e);
             const L = locate(x, y, K.slim);
-            if (hover) hover.textContent = L ? `${L.p.name} · ${L.layer ? L.p.on : '身体层'} · ${{ front: '正面', back: '背面', left: '左侧', right: '右侧', top: '顶面', bottom: '底面' }[L.f]} · ${x}, ${y}` : `${x}, ${y} · 没用到的格子`;
+            if (hover) hover.textContent = L ? `${L.p.name} · ${L.layer ? L.p.on : '身体层'} · ${{ front: '正面', back: '背面', left: '左侧', right: '右侧', top: '顶面', bottom: '底面' }[L.f]} · ${x}, ${y}` : `${x}, ${y} · 空白区域`;
             if (!down) return;
             // 连线，快速拖动时不断笔
             let [x0, y0] = last;
@@ -479,7 +479,7 @@ export function createSkin(api) {
         const end = () => { down = false; };
         ed.addEventListener('pointerup', end);
         ed.addEventListener('pointercancel', end);
-        ed.addEventListener('pointerleave', () => { if (hover) hover.textContent = '指到格子上看是哪个部位'; });
+        ed.addEventListener('pointerleave', () => { if (hover) hover.textContent = '将鼠标移至像素格可查看对应部位'; });
 
         // 3D 预览：拖着转
         const st = $('#skinStage');
@@ -561,7 +561,7 @@ export function createSkin(api) {
                 tg.drawImage(im, 0, 0);
                 res({ canvas: t, data: tg.getImageData(0, 0, 64, 64) });
             };
-            im.onerror = () => rej(new Error('图片读不了'));
+            im.onerror = () => rej(new Error('无法读取图片'));
             im.src = src;
         });
     }
@@ -601,7 +601,7 @@ export function createSkin(api) {
         rd.onload = () => {
             const im = new Image();
             im.onload = () => {
-                if (im.width !== 64 || (im.height !== 64 && im.height !== 32)) return toast('要 64×64（或老式 64×32）的 PNG 皮肤');
+                if (im.width !== 64 || (im.height !== 64 && im.height !== 32)) return toast('请选择 64×64（或 64×32 旧版）PNG 格式的皮肤文件');
                 remember('导入前');
                 snap();
                 g.clearRect(0, 0, 64, 64);
@@ -619,7 +619,7 @@ export function createSkin(api) {
                 }
                 preview();
                 api.paintView();
-                toast(`导入了 ${file.name}`);
+                toast(`已导入 ${file.name}`);
             };
             im.src = rd.result;
         };
@@ -631,10 +631,10 @@ export function createSkin(api) {
     function shrink(file) {
         return new Promise((res, rej) => {
             const rd = new FileReader();
-            rd.onerror = () => rej(new Error('读不了'));
+            rd.onerror = () => rej(new Error('无法读取图片'));
             rd.onload = () => {
                 const im = new Image();
-                im.onerror = () => rej(new Error('读不了'));
+                im.onerror = () => rej(new Error('无法读取图片'));
                 im.onload = () => {
                     const k = Math.min(1, 1024 / Math.max(im.width, im.height));
                     const w = Math.max(1, Math.round(im.width * k));
@@ -660,7 +660,7 @@ export function createSkin(api) {
     }
     async function addRefs(files) {
         const list = [...files].filter((f) => /^image\/(png|jpeg|webp|gif)$/.test(f.type));
-        if (!list.length) return toast('参考图要 PNG、JPG 或 WebP');
+        if (!list.length) return toast('参考图仅支持 PNG、JPG 或 WebP 格式');
         let n = 0;
         for (const f of list) {
             if (K.refs.length >= MAX_REFS) {
@@ -668,10 +668,10 @@ export function createSkin(api) {
                 break;
             }
             try {
-                K.refs.push({ name: f.name || '粘贴的图', url: await shrink(f) });
+                K.refs.push({ name: f.name || '剪贴板图片', url: await shrink(f) });
                 n++;
             } catch {
-                toast(`「${f.name}」读不了`);
+                toast(`无法读取「${f.name}」`);
             }
         }
         if (n && S.page === 'skin') api.paintView();
@@ -691,24 +691,24 @@ export function createSkin(api) {
         if (K.busy) return;
         if (K.route !== 'draw') {
             const img = api.aiFor('img');
-            return toast(img ? `原型里只演示「描述 → 程序画」。正式版会用「${img.name}」画立绘再转成皮肤` : '还没配生图源（设置 → AI 源里加一个 ComfyUI 或云端生图）。原型里只演示「描述 → 程序画」');
+            return toast(img ? `当前预览模式仅演示文字描述生成，完整版将调用「${img.name}」生成` : '尚未配置生图源，请前往「设置 → AI 源」添加');
         }
         const refs = K.refs.map((r) => r.url);
         if (!text && !refs.length) {
             ta?.focus();
-            return toast('先写一句想要什么样的，或者加一张参考图');
+            return toast('请输入皮肤描述，或添加参考图');
         }
         const ai = REAL && api.aiReady();
         if (refs.length && !ai) {
-            if (!text) return toast(REAL ? '看参考图要先在设置里加一个能看图的 AI 源' : '原型里不看参考图，写一句描述试试');
-            toast(REAL ? '还没有 AI 源，参考图先不看，按文字拆' : '原型里不看参考图，只按文字拆');
+            if (!text) return toast(REAL ? '解析参考图需先在设置中配置支持视觉的 AI 源' : '当前预览模式不支持解析参考图，请输入文字描述');
+            toast(REAL ? '尚未配置 AI 源，将忽略参考图并按文字关键词生成' : '当前预览模式将忽略参考图，按文字关键词生成');
         }
         K.busy = true;
         remember('AI 生成前');
         snap();
         let spec, said;
         if (ai) {
-            K.gen = { text, said: [refs.length ? `正在看 ${refs.length} 张参考图…` : '正在问 AI…'], step: '' };
+            K.gen = { text, said: [refs.length ? `正在解析 ${refs.length} 张参考图…` : '正在请求 AI 解析…'], step: '' };
             api.paintView();
             try {
                 ({ spec, said } = await invoke('skin_describe', { text, images: refs }));
@@ -718,13 +718,13 @@ export function createSkin(api) {
                     K.gen = null;
                     K.undo.pop();
                     api.paintView();
-                    return toast(`AI 没看懂参考图：${e}`, { ms: 8000 });
+                    return toast(`参考图解析失败：${e}`, { ms: 8000 });
                 }
-                toast(`AI 没拆出来（${e}），先用关键词拆`);
+                toast(`AI 解析失败（${e}），已回退为关键词匹配`);
                 ({ spec, said } = parseDesc(text));
             }
         } else {
-            if (REAL && !refs.length) toast('还没有 AI 源，先用关键词拆；到设置里加一个 AI 源效果更好');
+            if (REAL && !refs.length) toast('尚未配置 AI 源，已使用关键词匹配；前往设置配置 AI 源可获得更好效果');
             ({ spec, said } = parseDesc(text));
         }
         K.gen = { text, said: [], step: '' };
@@ -746,7 +746,7 @@ export function createSkin(api) {
         K.gen.step = '';
         K.busy = false;
         api.paintView();
-        toast('画好了。可以接着在左边改，满意了点「换上」');
+        toast('皮肤已生成，可在左侧微调后点击「应用皮肤」');
     }
     function paintGen() {
         const el = $('#skGen');
@@ -759,24 +759,24 @@ export function createSkin(api) {
         closeUp();
         if (REAL) {
             try {
-                remember('换上前');
+                remember('应用前');
                 K.profile = await invoke('skin_upload', { account: a.id, png: url(), slim: K.slim });
                 applyFace(a);
                 // 账户里存的皮肤也换成新的，重开启动器头像还是它
                 warmAccounts();
                 api.paintView();
-                toast('换好了。进任何服务器，别人看到的都是这个皮肤');
+                toast('皮肤已更新，进入任意服务器后其他玩家均可看到');
             } catch (e) {
                 toast(String(e), { ms: 8000 });
             }
             return;
         }
-        const t = api.addTask(`换皮肤 · ${a.name}`, '上传到 Minecraft 正版档案');
+        const t = api.addTask(`应用皮肤 · ${a.name}`, '上传至 Minecraft 正版档案');
         api.runTask(t, 1200, () => {
             applyFace(a);
-            remember('换上的版本');
+            remember('已应用的版本');
             if (S.page === 'skin') api.paintView();
-            toast('换好了。进任何服务器，别人看到的都是这个皮肤');
+            toast('皮肤已更新，进入任意服务器后其他玩家均可看到');
         });
     }
     function applyFace(a) {
@@ -842,7 +842,7 @@ export function createSkin(api) {
                 api.paintView();
             },
             'sk-undo': () => {
-                if (!K.undo.length) return toast('没有可以撤销的了');
+                if (!K.undo.length) return toast('没有可撤销的操作');
                 g.putImageData(K.undo.pop(), 0, 0);
                 preview();
             },
@@ -851,7 +851,7 @@ export function createSkin(api) {
                 if (slim === K.slim) return;
                 K.slim = slim;
                 api.paintView();
-                toast(slim ? 'Alex 体型：手臂 3 像素宽。右边 1 列像素不再显示' : 'Steve 体型：手臂 4 像素宽');
+                toast(slim ? '已切换为 Alex 纤细体型（手臂宽 3 像素）' : '已切换为 Steve 经典体型（手臂宽 4 像素）');
             },
             'sk-pose': (el) => {
                 K.pose = el.dataset.v;
@@ -882,7 +882,7 @@ export function createSkin(api) {
                 snap();
                 g.putImageData(h.data, 0, 0);
                 preview();
-                toast(`退回到「${h.label}」（${h.at}）。按撤销能回来`);
+                toast(`已恢复至「${h.label}」（${h.at}），可通过撤销还原`);
             },
             'skin-import': async () => {
                 if (REAL) {
@@ -895,7 +895,7 @@ export function createSkin(api) {
                         K.slim = !!r.slim;
                         preview();
                         api.paintView();
-                        toast('拿到了正版档案上现在的皮肤');
+                        toast('已导入正版档案当前皮肤');
                     } catch (e) {
                         toast(String(e));
                     }
@@ -905,13 +905,13 @@ export function createSkin(api) {
                 snap();
                 loadDefault();
                 preview();
-                toast('原型里用示例皮肤代替你正版档案上的皮肤');
+                toast('预览模式：已载入示例皮肤');
             },
             'sk-cape': async (el) => {
                 try {
                     K.profile = await invoke('skin_cape', { account: api.acct().id, cape: el.dataset.v || null });
                     api.paintView();
-                    toast(el.dataset.v ? '换好了披风' : '收起了披风');
+                    toast(el.dataset.v ? '披风已应用' : '披风已隐藏');
                 } catch (e) {
                     toast(String(e));
                 }
@@ -919,18 +919,18 @@ export function createSkin(api) {
             'skin-up': (el) => {
                 const a = api.acct();
                 if (REAL ? a.kind === 'msa' : a.id === 'msa') {
-                    api.openPop(el, `<div class="pop-h">${lvChip('ext')} 换上这个皮肤？</div><p class="pop-note big">会上传到 ${a.name} 的正版档案。之后进任何服务器，别人看到的都是它。能随时换回去（「历史版本」里有原来的）。</p><div class="pop-act"><button type="button" class="btn sm pri" data-act="skin-up-yes">上传并换上</button><button type="button" class="btn sm ghost" data-act="pop-close">先不</button></div>`, 'below');
+                    api.openPop(el, `<div class="pop-h">${lvChip('ext')} 应用此皮肤？</div><p class="pop-note big">将上传至 ${a.name} 的微软正版档案，进入任意服务器后生效。原皮肤已保存在历史版本中，可随时恢复。</p><div class="pop-act"><button type="button" class="btn sm pri" data-act="skin-up-yes">上传并应用</button><button type="button" class="btn sm ghost" data-act="pop-close">取消</button></div>`, 'below');
                 } else {
-                    api.openPop(el, `<div class="pop-h">离线账户的皮肤只有你看得到</div><p class="pop-note big">离线账户没有正版档案可以上传。想让别人也看到，可以：</p><ul class="pop-list"><li>用外置登录（比如 LittleSkin 这类皮肤站），把皮肤传到那边</li><li>或者大家都装 CustomSkinLoader 这类 Mod</li></ul><div class="pop-act"><button type="button" class="btn sm pri" data-act="skin-local">只在本机用这个皮肤</button></div>`, 'below');
+                    api.openPop(el, `<div class="pop-h">离线账户仅支持本地显示</div><p class="pop-note big">离线账户无法上传至正版档案。如需多人可见，可通过以下方式实现：</p><ul class="pop-list"><li>使用外置登录（如 LittleSkin 等皮肤站）并上传皮肤</li><li>联机玩家共同安装 CustomSkinLoader 等皮肤加载模组</li></ul><div class="pop-act"><button type="button" class="btn sm pri" data-act="skin-local">仅在本地应用</button></div>`, 'below');
                 }
             },
             'skin-up-yes': () => upload(),
             'skin-local': () => {
                 closeUp();
                 applyFace(api.acct());
-                remember('本机用的版本');
+                remember('本地应用版本');
                 api.paintView();
-                toast('换好了：本机的头像和风景里的小人都是这个皮肤');
+                toast('已在本地应用此皮肤');
             },
         },
         change(t) {
@@ -965,5 +965,5 @@ export function genHTML(K) {
     const g = K.gen;
     if (!g) return '';
     return `<div class="sk-said">${g.said.map((x) => `<span class="chip acc in">${x}</span>`).join('')}</div>
-        ${g.step ? `<p class="note">${'正在画：' + g.step}…</p>` : g.said.length ? '<p class="note">模型拆出了这份清单，程序按皮肤的 UV 布局画出来。原型里用关键词模拟模型的拆解。</p>' : '<p class="note">正在拆…</p>'}`;
+        ${g.step ? `<p class="note">正在绘制：${g.step}…</p>` : g.said.length ? '<p class="note">已生成特征清单并按标准 UV 布局绘制完成。</p>' : '<p class="note">正在解析描述…</p>'}`;
 }

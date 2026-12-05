@@ -16,7 +16,7 @@ export function createFix(api) {
         i.bisect = { mods, suspects: units, testing: null, log: [], found: null, phase: 'run', snap: i.mods.map((m) => [m, m.on]) };
         if (here(i)) api.paintBody();
         else api.setTab('overview');
-        toast('给 mods 文件夹建了快照「二分前」，开始一轮一轮地试');
+        toast('已备份当前 Mod 状态，开始逐轮二分排查');
         timer = setTimeout(() => round(i), 600);
     }
 
@@ -90,7 +90,7 @@ export function createFix(api) {
         off.forEach((m) => { m.on = false; });
         api.RUN.delete(i.id);
         api.refresh(i.id, true);
-        toast(`只禁用了 ${off.map((m) => m.name).join('、')}，其他都恢复了`, {
+        toast(`已禁用 ${off.map((m) => m.name).join('、')}，其余 Mod 已恢复`, {
             undo: () => {
                 off.forEach((m) => { m.on = true; });
                 if (api.cur() === i) api.paintView();
@@ -102,7 +102,7 @@ export function createFix(api) {
         if (!i?.bisect) return;
         restore(i);
         api.refresh(i.id, true);
-        toast('停下了，Mod 全部恢复成二分前的样子');
+        toast('已停止排查，所有 Mod 状态已还原');
     }
 
     return {

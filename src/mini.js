@@ -7,7 +7,7 @@ const q = new URLSearchParams(location.search);
 const name = q.get('n') || '';
 const kind = blockOf(q.get('l') || '');
 const until = Date.now() + (Number(q.get('d')) || 3000);
-const PHASE = { account: '检查账户', files: '补全游戏文件', java: '准备 Java', starting: '等游戏窗口', running: '游戏窗口出来了' };
+const PHASE = { account: '验证账户', files: '补全游戏文件', java: '准备 Java', starting: '等待游戏窗口', running: '游戏已启动' };
 
 // 主题和动效由后端放在网址里（读 localStorage 冷启动要等将近 1 秒）
 const theme = q.get('t') || 'system';
@@ -30,7 +30,7 @@ function draw() {
     let title, sub, bar = '<i class="bar" id="bar"></i>';
     if (!launching) {
         title = `${left} 秒后启动「${esc(name)}」`;
-        sub = '按住 Shift 再打开 LeafStarter 就是正常界面';
+        sub = '按住 Shift 打开可进入主界面';
     } else {
         const p = launching;
         title = `正在启动「${esc(name)}」`;

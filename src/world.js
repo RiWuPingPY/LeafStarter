@@ -569,7 +569,7 @@ export function createWorld(api) {
             case 'kill': return `Killed ${3 + (w.id.length % 5)} entities`;
             case 'seed': return `Seed: [${w.seed}]`;
             case 'difficulty': return a[0] ? `The difficulty has been set to ${a[0]}` : `The difficulty is ${w.diff}`;
-            case 'help': return '原型只认：fill、give、gamerule、kill、seed、time、tp、weather、difficulty';
+            case 'help': return '预览模式支持命令：fill、give、gamerule、kill、seed、time、tp、weather、difficulty';
             default: return 'Unknown or incomplete command, see below for error';
         }
     }
@@ -579,13 +579,13 @@ export function createWorld(api) {
         const i = cur();
         if (!w || !i) return;
         const W = wcOf(w);
-        if (W.state !== 'off') return toast('上一条还在执行');
-        if (api.RUN.get(i.id)?.phase === 'running') return toast('游戏正开着这个实例，先退出游戏');
+        if (W.state !== 'off') return toast('上一条指令仍在执行中');
+        if (api.RUN.get(i.id)?.phase === 'running') return toast('游戏正在运行，请先退出游戏');
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const push = (l) => { W.log.push(l); };
         if (!W.ready) {
             W.state = 'dl';
-            push(`<span class="o">[${tnow()}] 第一次用：下载 ${esc2(i.mc)} 服务端（和开服用的是同一套）</span>`);
+            push(`<span class="o">[${tnow()}] 首次使用：正在下载 ${esc2(i.mc)} 服务端核心…</span>`);
             for (let p = 0; p <= 100; p += 10) {
                 W.pct = p;
                 if (curWorld() === w && S.wtab === 'cmd') paintWc();
@@ -595,8 +595,8 @@ export function createWorld(api) {
         }
         W.state = 'boot';
         const srvMods = i.mods.filter((m) => m.on && !m.client).length;
-        push(`<span class="o">[${tnow()}] 建快照：${esc2(w.name)} → snapshots\\${esc2(w.name)}-${tnow().replace(/:/g, '')}</span>`);
-        push(`<span class="o">[${tnow()}] 起本地服务器：${esc2(i.mc)}${i.loader ? ` · ${esc2(i.loader)}，带 ${srvMods} 个服务端 Mod` : ''}（不开端口，只走 RCON）</span>`);
+        push(`<span class="o">[${tnow()}] 创建快照：${esc2(w.name)} → snapshots\\${esc2(w.name)}-${tnow().replace(/:/g, '')}</span>`);
+        push(`<span class="o">[${tnow()}] 启动本地服务端：${esc2(i.mc)}${i.loader ? ` · ${esc2(i.loader)}（${srvMods} 个服务端 Mod）` : ''}</span>`);
         paintWc();
         await sleep(650);
         push(`<span class="o">[Server] Preparing level "${esc2(w.name)}"</span>`);
@@ -610,7 +610,7 @@ export function createWorld(api) {
             paintWc();
         }
         await sleep(400);
-        push(`<span class="o">[${tnow()}] 存档，关掉本地服务器</span>`);
+        push(`<span class="o">[${tnow()}] 保存世界并关闭本地服务端</span>`);
         W.state = 'off';
         W.snaps.unshift({ at: tnow().slice(0, 5), cmds });
         W.snaps.splice(4);
@@ -659,7 +659,7 @@ export function createWorld(api) {
             },
             'seed-copy': () => {
                 const w = curWorld();
-                navigator.clipboard?.writeText(w.seed).then(() => toast('种子复制好了'), () => toast('浏览器不让复制，选中后按 Ctrl C'));
+                navigator.clipboard?.writeText(w.seed).then(() => toast('种子已复制'), () => toast('复制失败，请手动复制'));
             },
             'map-layer': (el) => {
                 S.map.layer = el.dataset.v;
@@ -689,7 +689,7 @@ export function createWorld(api) {
                 const x = Number(el.dataset.x);
                 const z = Number(el.dataset.z);
                 const s = structs(w).find((o) => o.id === el.dataset.k);
-                S.map = { ...S.map, layer: 'surface', cx: x, cz: z, z: Math.min(S.map.z, 2), hi: { x, z, label: s ? STYPES[s.type][0] : '死在这里' } };
+                S.map = { ...S.map, layer: 'surface', cx: x, cz: z, z: Math.min(S.map.z, 2), hi: { x, z, label: s ? STYPES[s.type][0] : '死亡位置' } };
                 S.wtab = 'map';
                 api.paintBody();
             },
@@ -702,7 +702,7 @@ export function createWorld(api) {
                 S.console = true;
                 api.store.set('console', true);
                 api.paintBody();
-                toast('指令台打开了。设置里可以再关上');
+                toast('已启用局外指令台，可在设置中随时关闭');
             },
             'wc-ask': () => {
                 const w = curWorld();
@@ -710,7 +710,7 @@ export function createWorld(api) {
                 const t = inp?.value.trim();
                 if (!w || !t) return;
                 const a = aiCmds(t, w);
-                if (!a) return toast('原型里只认几句：造玻璃平台、改成白天、天晴、给我钻石、回出生点、死亡不掉落、清掉僵尸');
+                if (!a) return toast('当前预览支持示例指令：造玻璃平台、改成白天、天晴、给我钻石、回出生点、死亡不掉落、清除僵尸');
                 W_ask(w, a);
                 inp.value = '';
             },
@@ -732,9 +732,9 @@ export function createWorld(api) {
                 const s = W.snaps[Number(el.dataset.k)];
                 if (!s || s.undone) return;
                 s.undone = true;
-                W.log.push(`<span class="o">[${tnow()}] 回滚到 ${s.at} 执行前的快照</span>`);
+                W.log.push(`<span class="o">[${tnow()}] 已回滚至 ${s.at} 执行前的快照</span>`);
                 paintWc();
-                toast(`「${w.name}」回到了 ${s.at} 执行前的样子`);
+                toast(`「${w.name}」已回滚至 ${s.at} 快照`);
             },
         },
     };

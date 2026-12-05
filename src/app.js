@@ -441,9 +441,9 @@ function launch(id = S.inst, opts = {}) {
     if (!i) return openDrawer();
     if (REAL) return realLaunch(i);
     if (i.installing) return;
-    if (i.bisect && i.bisect.phase !== 'done') return toast('正在二分查冲突，等它做完');
+    if (i.bisect && i.bisect.phase !== 'done') return toast('正在进行二分排查，请等待完成');
     const prev = RUN.get(id);
-    if (prev && prev.phase !== 'crashed') return toast('游戏已经在运行了');
+    if (prev && prev.phase !== 'crashed') return toast('游戏已在运行中');
     if (prev) stopTimers(prev);
     const java = javaMajor(i);
     const r = { phase: 'account', pct: 0, missing: i.id === 'survival' ? 3 : 0, java, opts, started: 0, log: [], timers: [], boot: bootLog(i, account(i).name, java), line: 0 };
@@ -479,12 +479,12 @@ function launch(id = S.inst, opts = {}) {
 function schedLines(i) {
     const out = [];
     const g = eff(i, 'gpu');
-    if (g === 'high') out.push(`[LeafStarter/INFO]: 显卡：javaw.exe 设为高性能（${PC.gpus.d}）`);
-    if (g === 'save') out.push(`[LeafStarter/INFO]: 显卡：javaw.exe 设为省电（${PC.gpus.i}）`);
-    if (eff(i, 'pcore')) out.push('[LeafStarter/INFO]: CPU：游戏进程只用 6 个性能核');
-    if (eff(i, 'noeco')) out.push('[LeafStarter/INFO]: 切到后台也不降速（关掉了效率模式节流）');
+    if (g === 'high') out.push(`[LeafStarter/INFO]: 显卡调度：已设为高性能 GPU（${PC.gpus.d}）`);
+    if (g === 'save') out.push(`[LeafStarter/INFO]: 显卡调度：已设为节能 GPU（${PC.gpus.i}）`);
+    if (eff(i, 'pcore')) out.push('[LeafStarter/INFO]: CPU 调度：游戏进程绑定至 6 个性能核心');
+    if (eff(i, 'noeco')) out.push('[LeafStarter/INFO]: 后台运行：已禁用效率模式节流');
     if (eff(i, 'prio') === 'above') out.push('[LeafStarter/INFO]: 进程优先级：高于正常');
-    if (eff(i, 'power')) out.push('[LeafStarter/INFO]: 电源计划临时换成「高性能」，游戏退出后改回');
+    if (eff(i, 'power')) out.push('[LeafStarter/INFO]: 电源计划：已临时切换为高性能模式（退出后恢复）');
     return out;
 }
 
@@ -580,7 +580,7 @@ function fixGlimmer(i) {
     fix.stop(i);
     if (RUN.get(i.id)?.phase === 'crashed') RUN.delete(i.id);
     refresh(i.id, true);
-    toast('Glimmer Render 更新到了 0.4.3', {
+    toast('Glimmer Render 已更新至 0.4.3', {
         undo: () => {
             Object.assign(g, before);
             if (cur() === i) paintView();
@@ -604,7 +604,7 @@ function fixCrash(id) {
     const i = byId(id);
     delete i.cfg.java;
     RUN.delete(id);
-    toast(`改回了自动选择：Java ${i.javaNeed}`);
+    toast(`已切换回自动选择：Java ${i.javaNeed}`);
     launch(id);
 }
 
@@ -623,13 +623,13 @@ function upload(i, note) {
 }
 
 function install(i) {
-    const stages = [[0, '读取版本信息'], [8, '下载游戏文件'], [78, i.loader ? `安装 ${i.loader}` : '整理文件'], [93, i.perf ? '加上优化 Mod' : '写入版本信息']];
+    const stages = [[0, '读取版本信息'], [8, '下载游戏文件'], [78, i.loader ? `安装 ${i.loader}` : '整理文件'], [93, i.perf ? '安装优化模组' : '写入版本信息']];
     i.installing = { pct: 0, stage: stages[0][1] };
     const t = addTask(`安装 ${i.name}`, `${i.mc} · ${i.loader || '原版'}`);
     refresh(i.id, true);
     runTask(t, 4200, () => {
         delete i.installing;
-        toast(`「${i.name}」装好了`);
+        toast(`「${i.name}」安装完成`);
         refresh(i.id, true);
     }, (p) => {
         i.installing.pct = p;
@@ -754,7 +754,7 @@ function closePop(refocus = true) {
 
 function openAcct(anchor) {
     const html = ACCOUNTS.map((a) => `<button type="button" class="pop-item" data-act="acct-switch" data-id="${a.id}">${head(a.face, 22)}<span class="tx"><span class="nm">${esc(a.name)}</span><span class="sb">${esc(a.label)}</span></span>${a.id === S.account ? icon('check', 14) : ''}</button>`).join('')
-        + `<div class="pop-sep"></div>${plugins.off('skin') ? '' : `<button type="button" class="pop-item" data-act="skin">${icon('user')}<span class="tx"><span class="nm">皮肤工作台</span><span class="sb">自己画，或者让 AI 生成，一键换上</span></span></button>`}`
+        + `<div class="pop-sep"></div>${plugins.off('skin') ? '' : `<button type="button" class="pop-item" data-act="skin">${icon('user')}<span class="tx"><span class="nm">皮肤工作台</span><span class="sb">手绘编辑或 AI 生成，一键应用皮肤</span></span></button>`}`
         + `<button type="button" class="pop-item" data-act="acct-add">${icon('plus')}<span class="tx"><span class="nm">添加账户</span><span class="sb">微软正版 · 离线 · 外置登录</span></span></button>`;
     openPop(anchor, html, 'above');
 }
@@ -763,8 +763,8 @@ function openHistory(anchor, wid) {
     const w = cur()?.worlds.find((x) => x.id === wid);
     if (!w) return;
     const html = `<div class="pop-h">「${esc(w.name)}」的历史版本</div>`
-        + w.history.map((h, k) => `<div class="pop-row">${icon(h.dev.startsWith('手机') ? 'smartphone' : 'monitor', 15)}<span class="tx"><span class="nm">${ago(h.at)} · ${esc(h.dev)}</span>${h.note ? `<span class="sb">${esc(h.note)}</span>` : ''}</span>${k === 0 ? '<span class="chip ok">现在</span>' : `<button type="button" class="btn sm" data-act="restore" data-v="${w.id}" data-k="${k}">退回到这里</button>`}</div>`).join('')
-        + '<p class="pop-note">退回前，现在的版本会先存进历史，不会丢。</p>';
+        + w.history.map((h, k) => `<div class="pop-row">${icon(h.dev.startsWith('手机') ? 'smartphone' : 'monitor', 15)}<span class="tx"><span class="nm">${ago(h.at)} · ${esc(h.dev)}</span>${h.note ? `<span class="sb">${esc(h.note)}</span>` : ''}</span>${k === 0 ? '<span class="chip ok">当前</span>' : `<button type="button" class="btn sm" data-act="restore" data-v="${w.id}" data-k="${k}">恢复至此版本</button>`}</div>`).join('')
+        + '<p class="pop-note">恢复前将自动备份当前存档，随时可再次还原。</p>';
     openPop(anchor, html, 'below');
 }
 
@@ -785,7 +785,7 @@ function previewDirect() {
     el.className = 'mini';
     el.setAttribute('role', 'status');
     const draw = () => {
-        el.innerHTML = `${block(i.block, 36)}<span class="tx"><b>${n} 秒后启动「${esc(i.name)}」</b><small>正式版里这是屏幕角落的小窗，主界面不会出现</small></span><button type="button" class="btn sm" data-act="mini-cancel">取消 <kbd>Esc</kbd></button>`;
+        el.innerHTML = `${block(i.block, 36)}<span class="tx"><b>${n} 秒后启动「${esc(i.name)}」</b><small>桌面版将以右下角浮窗显示，不弹出主界面</small></span><button type="button" class="btn sm" data-act="mini-cancel">取消 <kbd>Esc</kbd></button>`;
     };
     draw();
     $('#app').append(el);
@@ -831,7 +831,7 @@ function dlInstall(id) {
         paintRail();
         install(i);
         paintDl();
-        toast(`「${it.name}」正在装成新实例，左边能看到进度`);
+        toast(`正在将「${it.name}」安装为新实例，可在左侧查看进度`);
         return;
     }
     const t = dlTarget(c);
@@ -855,40 +855,40 @@ function commands(q) {
     const sub = (x) => `${x.mc} · ${x.loader || '原版'}`;
     if (i) out.push({ g: '常用', ic: 'play', t: `启动 ${i.name}`, k: 'Enter', run: () => launch() });
     out.push({ g: '常用', ic: 'plus', t: '新建实例', run: () => openDrawer() });
-    out.push({ g: '常用', ic: 'sparkles', t: '问 AI 助手', sub: '查崩溃、开服卡住、配整合包', run: () => agent.open() });
-    out.push({ g: '常用', ic: 'user', t: '皮肤工作台', sub: '自己画，或者让 AI 生成，一键换上', run: () => goPage('skin') });
+    out.push({ g: '常用', ic: 'sparkles', t: '打开 AI 助手', sub: '排查崩溃、修复部署、配置整合包', run: () => agent.open() });
+    out.push({ g: '常用', ic: 'user', t: '皮肤工作台', sub: '手绘编辑或 AI 生成，一键应用皮肤', run: () => goPage('skin') });
     if (i) {
-        out.push({ g: '联机', ic: 'users', t: `邀请朋友一起玩「${i.name}」`, run: () => { S.mpMode = 'now'; save(); setTab('servers'); } });
-        out.push({ g: '联机', ic: 'server', t: `给「${i.name}」开一个常驻服务器`, run: () => { S.mpMode = 'host'; save(); setTab('servers'); } });
+        out.push({ g: '联机', ic: 'users', t: `发起多人联机：「${i.name}」`, run: () => { S.mpMode = 'now'; save(); setTab('servers'); } });
+        out.push({ g: '联机', ic: 'server', t: `为「${i.name}」部署常驻服务器`, run: () => { S.mpMode = 'host'; save(); setTab('servers'); } });
     }
     const sky = INSTANCES.find((x) => x.crashDemo === 'conflict');
-    if (sky) out.push({ g: '修复', ic: 'split', t: `二分查冲突 Mod：${sky.name}`, sub: '不用 AI', run: () => { selectGo(sky.id); fix.start(sky); } });
+    if (sky) out.push({ g: '修复', ic: 'split', t: `二分排查模组冲突：${sky.name}`, sub: '自动定位冲突模组', run: () => { selectGo(sky.id); fix.start(sky); } });
     INSTANCES.forEach((x) => out.push({ g: '实例', ic: 'layers', t: `打开 ${x.name}`, sub: sub(x), run: () => selectGo(x.id) }));
     INSTANCES.forEach((x) => x !== i && out.push({ g: '启动', ic: 'play', t: `启动 ${x.name}`, sub: sub(x), run: () => { selectGo(x.id); launch(x.id); } }));
     if (i) {
-        out.push({ g: '这个实例', ic: 'folder', t: `打开「${i.name}」的 mods 文件夹`, run: () => toast(`正式版会打开：${folderOf(i, 'mods')}`) });
-        [['mods', 'Mod 列表'], ['worlds', '存档'], ['logs', '日志'], ['config', '实例设置']].forEach(([k, t]) => out.push({ g: '这个实例', ic: 'list', t: `看「${i.name}」的${t}`, run: () => setTab(k) }));
-        if (i.loader) out.push({ g: '这个实例', ic: 'globe', t: `给「${i.name}」补全中文`, sub: '没中文的 Mod 用社区汉化、机器或 AI 补上', run: () => { setTab('mods'); tools.zhOpen(i); } });
-        out.push({ g: '这个实例', ic: 'keyboard', t: `把「${i.name}」的键位和 FOV 套用到别的实例`, run: () => { setTab('config'); ACT['tmpl-open']({ dataset: { v: 'out' } }); } });
-        out.push({ g: '这个实例', ic: 'cpu', t: `「${i.name}」用独显、性能调度`, run: () => setTab('config') });
-        i.worlds.forEach((w) => out.push({ g: '存档', ic: 'globe', t: `看「${w.name}」的地图和种子`, sub: i.name, run: () => { setTab('worlds'); world.open(w); paintBody(); } }));
+        out.push({ g: '这个实例', ic: 'folder', t: `打开「${i.name}」的 mods 目录`, run: () => toast(`预览模式目标目录：${folderOf(i, 'mods')}`) });
+        [['mods', '模组列表'], ['worlds', '存档'], ['logs', '日志'], ['config', '实例设置']].forEach(([k, t]) => out.push({ g: '这个实例', ic: 'list', t: `查看「${i.name}」的${t}`, run: () => setTab(k) }));
+        if (i.loader) out.push({ g: '这个实例', ic: 'globe', t: `为「${i.name}」安装模组汉化`, sub: '社区汉化与 AI 翻译', run: () => { setTab('mods'); tools.zhOpen(i); } });
+        out.push({ g: '这个实例', ic: 'keyboard', t: `将「${i.name}」的键位与画面设置应用到其他实例`, run: () => { setTab('config'); ACT['tmpl-open']({ dataset: { v: 'out' } }); } });
+        out.push({ g: '这个实例', ic: 'cpu', t: `配置「${i.name}」的显卡与性能调度`, run: () => setTab('config') });
+        i.worlds.forEach((w) => out.push({ g: '存档', ic: 'globe', t: `查看「${w.name}」的地图与种子`, sub: i.name, run: () => { setTab('worlds'); world.open(w); paintBody(); } }));
     }
-    out.push({ g: '设置', ic: 'sparkles', t: 'AI 源和高级参数', run: () => { goPage('settings'); requestAnimationFrame(() => $('#aiPanel')?.scrollIntoView({ block: 'start' })); } });
-    out.push({ g: '设置', ic: 'package', t: '功能包：联机、世界工具、离线翻译', run: () => { goPage('settings'); requestAnimationFrame(() => $('#extPanel')?.scrollIntoView({ block: 'start' })); } });
+    out.push({ g: '设置', ic: 'sparkles', t: 'AI 源与模型配置', run: () => { goPage('settings'); requestAnimationFrame(() => $('#aiPanel')?.scrollIntoView({ block: 'start' })); } });
+    out.push({ g: '设置', ic: 'package', t: '扩展功能包：联机、世界工具、离线翻译', run: () => { goPage('settings'); requestAnimationFrame(() => $('#extPanel')?.scrollIntoView({ block: 'start' })); } });
     [['新建 1.20.1 Fabric 实例', { mc: '1.20.1', loader: 'Fabric' }], ['新建 1.21.1 NeoForge 实例', { mc: '1.21.1', loader: 'NeoForge' }], ['新建 1.12.2 Forge 实例', { mc: '1.12.2', loader: 'Forge', perf: false }]]
         .forEach(([t, pre]) => out.push({ g: '新建', ic: 'plus', t, run: () => openDrawer(pre) }));
-    out.push({ g: '页面', ic: 'download', t: '下载 Mod', k: 'Ctrl 2', run: () => { S.dl.type = 'mod'; goPage('download'); } });
+    out.push({ g: '页面', ic: 'download', t: '下载模组', k: 'Ctrl 2', run: () => { S.dl.type = 'mod'; goPage('download'); } });
     out.push({ g: '页面', ic: 'package', t: '下载整合包', run: () => { S.dl.type = 'pack'; goPage('download'); } });
     out.push({ g: '页面', ic: 'list', t: '任务', k: 'Ctrl 3', run: () => goPage('tasks') });
-    out.push({ g: '页面', ic: 'plug', t: '插件', sub: '已装的插件、插件市场、定制版', k: 'Ctrl 4', run: () => { S.ptab = 'installed'; goPage('plugins'); } });
+    out.push({ g: '页面', ic: 'plug', t: '插件', sub: '已安装插件、插件市场、定制版', k: 'Ctrl 4', run: () => { S.ptab = 'installed'; goPage('plugins'); } });
     out.push({ g: '页面', ic: 'sliders', t: '设置', k: 'Ctrl 5', run: () => goPage('settings') });
     out.push({ g: '插件', ic: 'download', t: '插件市场', sub: '主题、崩溃规则、镜像、脚本插件', run: () => { S.ptab = 'market'; goPage('plugins'); } });
-    out.push({ g: '插件', ic: 'package', t: '定制版制作器', sub: '给服主和整合包作者：做自家专用启动器', run: () => { S.ptab = 'dist'; goPage('plugins'); } });
+    out.push({ g: '插件', ic: 'package', t: '定制版制作器', sub: '面向服主与整合包作者制作专属启动器', run: () => { S.ptab = 'dist'; goPage('plugins'); } });
     out.push({ g: '插件', ic: 'shield', t: '以安全模式重新打开', sub: '不加载任何第三方插件', run: () => ACT['safe-on']() });
     out.push({ g: '其他', ic: 'file', t: '关于 LeafStarter', sub: '版本、许可证、第三方许可', run: () => openDrawer({ kind: 'about' }) });
     if (i && plugins.on('packdoc')) out.push({ g: '插件', ic: 'plug', t: `整合包体检：${i.name}`, sub: '插件「整合包体检」提供', run: () => ACT['pack-doctor']() });
     ACCOUNTS.forEach((a) => a.id !== S.account && out.push({ g: '账户', ic: 'user', t: `切换到 ${a.name}（${a.label}）`, run: () => switchAcct(a.id) }));
-    [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].forEach(([v, t]) => v !== S.theme && out.push({ g: '外观', ic: 'sun', t: `主题改成${t}`, run: () => setPref('theme', v) }));
+    [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].forEach(([v, t]) => v !== S.theme && out.push({ g: '外观', ic: 'sun', t: `切换主题为${t}`, run: () => setPref('theme', v) }));
     if (q.trim().length >= 2) CATALOG.mod.forEach((m) => out.push({ g: '下载', ic: 'download', t: `下载 ${m.name}`, sub: m.sum, run: () => { S.dl.type = 'mod'; S.dl.q = m.name; goPage('download'); } }));
     return out;
 }
@@ -919,7 +919,7 @@ function renderPalette() {
     pal.active = Math.min(pal.active, Math.max(0, pal.list.length - 1));
     const box = $('#palList');
     if (!pal.list.length) {
-        box.innerHTML = `<p class="pal-empty">没有和「${esc(q)}」对得上的</p>`;
+        box.innerHTML = `<p class="pal-empty">未找到与「${esc(q)}」匹配的命令</p>`;
         return;
     }
     let g = null;
@@ -999,7 +999,7 @@ function setSync(on) {
     if (on) return upload(i, '开启同步，第一次上传');
     refresh(i.id, true);
     paintRail();
-    toast(`「${i.name}」不再同步。云端的历史版本还留着`);
+    toast(`已关闭「${i.name}」的云同步，云端历史版本仍会保留`);
 }
 
 function setCfg(el) {
@@ -1016,8 +1016,8 @@ function setCfg(el) {
 function delInst() {
     const i = cur();
     if (!i) return;
-    if (RUN.get(i.id)?.phase === 'running') return toast('先结束游戏，再删这个实例');
-    if (i.installing) return toast('等它装完再删');
+    if (RUN.get(i.id)?.phase === 'running') return toast('请先关闭运行中的游戏，再删除此实例');
+    if (i.installing) return toast('请等待安装完成后再删除');
     const ids = visibleIds(ctx());
     const k = ids.indexOf(i.id);
     const idx = INSTANCES.indexOf(i);
@@ -1028,7 +1028,7 @@ function delInst() {
     paintRail();
     paintView();
     paintLaunch();
-    toast(`「${i.name}」移到了回收站`, {
+    toast(`已将「${i.name}」移至回收站`, {
         undo: () => {
             INSTANCES.splice(idx, 0, i);
             S.inst = i.id;
@@ -1054,7 +1054,7 @@ function copyInst() {
     paintView();
     paintLaunch();
     ensureVisible(k.id);
-    toast(`复制了一份「${k.name}」`, {
+    toast(`已创建副本「${k.name}」`, {
         undo: () => {
             INSTANCES.splice(INSTANCES.indexOf(k), 1);
             if (S.inst === k.id) S.inst = i.id;
@@ -1073,7 +1073,7 @@ function perfOff() {
     i.mods = i.mods.filter((m) => !m.perf);
     i.perf = false;
     paintView();
-    toast(`撤掉了 ${n} 个优化 Mod`, {
+    toast(`已移除 ${n} 个优化模组`, {
         undo: () => {
             i.mods = before;
             i.perf = true;
@@ -1085,14 +1085,14 @@ function perfOff() {
 function perfOn(btn) {
     const i = cur();
     btn.disabled = true;
-    btn.textContent = '正在加…';
+    btn.textContent = '添加中…';
     setTimeout(() => {
         const have = new Set(i.mods.map((m) => m.name));
         const add = perfMods(i.loader).filter((m) => !have.has(m.name));
         i.mods.push(...add);
         i.perf = true;
         if (cur() === i && S.page === 'home') paintView();
-        toast(`加上了 ${add.length} 个优化 Mod`);
+        toast(`已添加 ${add.length} 个优化模组`);
     }, 700);
 }
 
@@ -1115,21 +1115,21 @@ function updateMods(ids) {
         m.ver = m.update;
         delete m.update;
         paintView();
-        return toast(`${m.name} 更新到了 ${m.ver}`);
+        return toast(`${m.name} 已更新至 ${m.ver}`);
     }
     const btn = $('#modsUp');
     if (btn) {
         btn.disabled = true;
         btn.textContent = '正在更新…';
     }
-    const t = addTask(`更新 ${list.length} 个 Mod`, `${i.name} · ${list.map((m) => m.name).join('、')}`);
+    const t = addTask(`更新 ${list.length} 个模组`, `${i.name} · ${list.map((m) => m.name).join('、')}`);
     runTask(t, 900, () => {
         list.forEach((m) => {
             m.ver = m.update;
             delete m.update;
         });
         if (cur() === i && S.page === 'home') paintView();
-        toast(`更新了 ${list.length} 个 Mod`);
+        toast(`已更新 ${list.length} 个模组`);
     });
 }
 
@@ -1153,7 +1153,7 @@ function delMod(id) {
         const k = i.mods.findIndex((m) => m.id === id);
         const [m] = i.mods.splice(k, 1);
         paintView();
-        toast(`删除了 ${m.name}`, {
+        toast(`已删除 ${m.name}`, {
             undo: () => {
                 i.mods.splice(k, 0, m);
                 if (cur() !== i) return;
@@ -1170,8 +1170,8 @@ function restore(wid, k) {
     if (!h) return;
     closePop(false);
     const before = w.history.slice();
-    w.history.unshift({ dev: '电脑', at: Date.now(), note: `退回到 ${ago(h.at)}（${h.dev}）的版本` });
-    toast(`「${w.name}」退回到了 ${ago(h.at)} 的版本`, { undo: () => { w.history = before; } });
+    w.history.unshift({ dev: '电脑', at: Date.now(), note: `已恢复至 ${ago(h.at)}（${h.dev}）的版本` });
+    toast(`「${w.name}」已恢复至 ${ago(h.at)} 的版本`, { undo: () => { w.history = before; } });
 }
 
 function delShot(id) {
@@ -1181,7 +1181,7 @@ function delShot(id) {
         const k = i.shots.findIndex((s) => s.id === id);
         const [s] = i.shots.splice(k, 1);
         paintView();
-        toast('截图移到了回收站', {
+        toast('截图已移至回收站', {
             undo: () => {
                 i.shots.splice(k, 0, s);
                 if (cur() === i) paintView();
@@ -1193,7 +1193,7 @@ function delShot(id) {
 function copyLog() {
     const i = cur();
     const text = (RUN.get(i.id)?.log || i.lastLog || []).join('\n');
-    navigator.clipboard?.writeText(text).then(() => toast('日志复制好了'), () => toast('浏览器不让复制，选中文字后按 Ctrl C'));
+    navigator.clipboard?.writeText(text).then(() => toast('日志已复制'), () => toast('无法访问剪贴板，请选中文字后按 Ctrl+C 复制'));
 }
 
 function verify(btn) {
@@ -1203,7 +1203,7 @@ function verify(btn) {
     setTimeout(() => {
         btn.disabled = false;
         btn.innerHTML = html;
-        toast('检查了 1,824 个文件，都在，没有要补的');
+        toast('已校验 1,824 个文件，全部完整');
     }, 900);
 }
 
@@ -1263,7 +1263,7 @@ const ACT = {
     'acct-switch': (el) => switchAcct(el.dataset.id),
     'acct-add': () => {
         closePop();
-        toast('原型里不接真实登录。正式版会给你一串代码，在手机或浏览器上输入就登录好了');
+        toast('预览模式不支持真实登录，桌面版支持微软设备码登录');
     },
     launch: () => launch(),
     stop: () => stop(S.inst),
@@ -1290,9 +1290,9 @@ const ACT = {
         paintDrawer();
     },
     'dr-create': () => drawerPrimary(),
-    folder: (el) => toast(`正式版会打开：${folderOf(cur(), el.dataset.v)}`),
+    folder: (el) => toast(`预览模式目标目录：${folderOf(cur(), el.dataset.v)}`),
     verify: (el) => verify(el),
-    export: () => toast('正式版会导出成 .mrpack 整合包，可以勾选带上哪些文件夹'),
+    export: () => toast('桌面版支持导出为 .mrpack 整合包，并可自定义包含的目录'),
     copy: () => copyInst(),
     'del-inst': () => delInst(),
     'sync-on': () => setSync(true),
@@ -1314,13 +1314,13 @@ const ACT = {
     },
     'world-play': (el) => launch(S.inst, { v: el.dataset.v }),
     'server-play': (el) => launch(S.inst, { v: el.dataset.v }),
-    backup: (el) => toast(`正式版会备份到：${folderOf(cur(), 'backups')}\\${el.dataset.v}.zip`),
+    backup: (el) => toast(`预览模式备份路径：${folderOf(cur(), 'backups')}\\${el.dataset.v}.zip`),
     'servers-ping': () => {
         cur().servers.forEach((s) => { s.ping = Math.max(2, Math.round(s.ping * (0.8 + Math.random() * 0.4))); });
         const rows = $('#srvRows');
         if (rows) rows.innerHTML = serverRows(ctx());
     },
-    'shot-copy': () => toast('截图复制好了（示例）'),
+    'shot-copy': () => toast('截图已复制（预览模式）'),
     'shot-del': (el) => delShot(el.dataset.id),
     'log-f': (el) => {
         S.logLevel = el.dataset.v;
@@ -1347,16 +1347,16 @@ const ACT = {
     'mini-cancel': () => cancelDirect(),
     'mcp-copy': () => {
         const text = $('#mcpSnip')?.textContent || '';
-        navigator.clipboard?.writeText(text).then(() => toast('配置复制好了，粘进 AI 客户端的 MCP 设置里'), () => toast('浏览器不让复制，选中文字后按 Ctrl C'));
+        navigator.clipboard?.writeText(text).then(() => toast('配置已复制，可粘贴至 AI 客户端的 MCP 设置'), () => toast('无法访问剪贴板，请选中文字后按 Ctrl+C 复制'));
     },
 };
 Object.assign(ACT, mp.actions, fix.actions, agent.actions, world.actions, skin.actions, tools.actions, aisrc.actions, plugins.actions);
 ACT['pop-close'] = () => closePop();
 ACT['plug-fix'] = () => fixGlimmer(cur());
-ACT['dist-export'] = (el) => openPop(el, `<div class="pop-h">定制包（预览）</div><p class="pop-note big">把它和作者签名一起存成 <span class="mono">${esc(S.dist.name)}.lsdist</span>，放在 LeafStarter.exe 旁边就生效。</p><pre class="diff mono" id="distJson">${esc(distJSON(ctx()))}</pre><div class="pop-act"><button type="button" class="btn sm" data-act="dist-copy">${icon('copy', 13)}复制</button></div>`, 'below');
+ACT['dist-export'] = (el) => openPop(el, `<div class="pop-h">定制包（预览）</div><p class="pop-note big">将此配置与作者签名保存为 <span class="mono">${esc(S.dist.name)}.lsdist</span>，放置于 LeafStarter.exe 同级目录即可生效。</p><pre class="diff mono" id="distJson">${esc(distJSON(ctx()))}</pre><div class="pop-act"><button type="button" class="btn sm" data-act="dist-copy">${icon('copy', 13)}复制</button></div>`, 'below');
 ACT['dist-copy'] = () => {
     const text = $('#distJson')?.textContent || '';
-    navigator.clipboard?.writeText(text).then(() => toast('定制包内容复制好了'), () => toast('浏览器不让复制，选中文字后按 Ctrl C'));
+    navigator.clipboard?.writeText(text).then(() => toast('定制包配置已复制'), () => toast('无法访问剪贴板，请选中文字后按 Ctrl+C 复制'));
 };
 
 // ---------- 真程序：接后端的动作；还没做的统一提示「还在做」，不假装做成了 ----------
@@ -1419,13 +1419,13 @@ async function realRescan(msg) {
 // 启动：先在界面上进入「检查账户」，后端的进度用 launch-state 事件推回来
 function realLaunch(i, join) {
     if (i.installing) return;
-    if (real.R.bisect.get(i.id)?.phase === 'running') return toast('正在查是哪个 Mod，查完再启动');
+    if (real.R.bisect.get(i.id)?.phase === 'running') return toast('正在进行模组二分排查，请等待完成后启动');
     // 崩溃了的那次留着给人看崩溃信息，不算在运行：直接重新启动
     const prev = RUN.get(i.id);
-    if (prev && prev.phase !== 'crashed') return toast('游戏已经在运行了');
+    if (prev && prev.phase !== 'crashed') return toast('游戏已在运行中');
     if (!real.R.accounts.length) {
         openPop($('#acct'), realAcctPop(ctx()), 'above');
-        return toast('先添加一个账户：微软正版或者离线');
+        return toast('请先添加游戏账户（微软正版或离线账户）');
     }
     const r = { phase: 'account', pct: 0, log: [], started: 0, detail: '检查账户', run: 0 };
     RUN.set(i.id, r);
@@ -1487,12 +1487,12 @@ function onLaunchState(p) {
                 r.crash = { ...r.crash, ...k };
                 if (S.inst === p.key && S.page === 'home') paintBody();
             });
-            toast(`「${i?.name || '游戏'}」崩溃了`);
+            toast(`「${i?.name || '游戏'}」发生崩溃`);
             break;
         case 'failed':
             RUN.delete(p.key);
             if (i) i.lastLog = r.log;
-            toast(`没能启动：${p.detail}`);
+            toast(`启动失败：${p.detail}`);
             break;
     }
     refresh(p.key, ended || r.phase !== prev);
@@ -1545,7 +1545,7 @@ function msaPrimary() {
     if (d.state === 'wait') {
         navigator.clipboard?.writeText(d.code).catch(() => {});
         real.invoke('open_path', { path: d.uri }).catch(() => {});
-        toast('代码复制好了，在打开的网页里粘贴');
+        toast('验证码已复制，请在浏览器页面中粘贴完成登录');
     } else if (d.state === 'err') msaStart();
     else if (d.state === 'ok') closeDrawer();
 }
@@ -1555,7 +1555,7 @@ async function onMsaResult(p) {
         afterAccounts(await real.reloadAccounts());
         afterAccounts(p.account.id);
         real.warmAccounts();
-        toast(`登录好了：${p.account.name}`);
+        toast(`登录成功：${p.account.name}`);
         if (S.drawer?.kind === 'msa') {
             S.drawer = { kind: 'msa', state: 'ok', name: p.account.name };
             paintDrawer();
@@ -1563,7 +1563,7 @@ async function onMsaResult(p) {
     } else if (S.drawer?.kind === 'msa') {
         S.drawer = { kind: 'msa', state: 'err', msg: p.error };
         paintDrawer();
-    } else toast(`微软登录没成功：${p.error}`);
+    } else toast(`微软登录失败：${p.error}`);
 }
 
 async function offStart() {
@@ -1588,7 +1588,7 @@ async function yggLogin() {
     const user = ($('#yggUser')?.value || '').trim();
     const password = $('#yggPass')?.value || '';
     if (!server || !user || !password) {
-        S.drawer = { ...d, server, user, err: '服务器、账号、密码都要填' };
+        S.drawer = { ...d, server, user, err: '请填写完整的服务器地址、账号与密码' };
         return paintDrawer();
     }
     S.drawer = { ...d, server, user, state: 'busy', err: '' };
@@ -1612,7 +1612,7 @@ async function yggDone(r) {
     if (real.R.accounts.length === 1) afterAccounts(r.account.id);
     real.warmAccounts();
     closeDrawer();
-    toast(`登录好了：${r.account.name}（${r.account.server}）`);
+    toast(`登录成功：${r.account.name}（${r.account.server}）`);
 }
 
 async function offCreate() {
@@ -1624,7 +1624,7 @@ async function offCreate() {
         afterAccounts(await real.reloadAccounts());
         if (real.R.accounts.length === 1) afterAccounts(a.id);
         closeDrawer();
-        toast(`加好了：${a.name}`);
+        toast(`已添加离线账户：${a.name}`);
     } catch (e) {
         S.drawer = { ...d, name, err: String(e) };
         paintDrawer();
@@ -1634,7 +1634,7 @@ async function offCreate() {
 async function realCreate(d) {
     if (!d || d.kind !== 'new' || !d.name.trim()) return;
     const dir = DIRS.find((x) => x.id === d.dir && x.access === 'direct');
-    if (!dir) return toast('先选一个游戏目录');
+    if (!dir) return toast('请先选择游戏目录');
     if (d.loader && !loaderVersion(d.loader, d.mc)) return;
     let i;
     try {
@@ -1663,8 +1663,8 @@ function onTask(snap) {
     const t = real.upsertTask(snap);
     // 不是装实例的任务（装 Mod、补中文、建 Mod 组……）做完了说一声结果，不用跑去任务页看
     if (was === 'run' && snap.state !== 'running' && !real.R.taskOf.has(snap.id)) {
-        if (snap.state === 'done') toast(snap.note ? `${snap.title}：${snap.note}` : `${snap.title}：好了`, { ms: snap.note ? 9000 : 4000 });
-        else if (snap.state === 'failed') toast(`${snap.title}没成：${snap.error || '原因在「任务」页'}`, { ms: 9000 });
+        if (snap.state === 'done') toast(snap.note ? `${snap.title}：${snap.note}` : `${snap.title}已完成`, { ms: snap.note ? 9000 : 4000 });
+        else if (snap.state === 'failed') toast(`${snap.title}失败：${snap.error || '可在「任务」页查看详情'}`, { ms: 9000 });
     }
     const iid = real.R.taskOf.get(snap.id);
     const i = iid && byId(iid);
@@ -1679,12 +1679,12 @@ function onTask(snap) {
             real.R.taskOf.delete(snap.id);
             delete i.installing;
             if (snap.state === 'done') {
-                toast(`「${i.name}」装好了${i.wantPerf ? '，接着加优化 Mod' : ''}`); // 后端随后会发 targets-dirty，那时重新扫描
+                toast(`「${i.name}」安装完成${i.wantPerf ? '，正在安装优化模组' : ''}`); // 后端随后会发 targets-dirty，那时重新扫描
                 refresh(i.id, true);
                 if (i.wantPerf) autoPerf(i);
             } else {
                 INSTANCES.splice(INSTANCES.indexOf(i), 1);
-                toast(snap.state === 'cancelled' ? `「${i.name}」取消了` : `「${i.name}」没装成，原因在「任务」页`);
+                toast(snap.state === 'cancelled' ? `已取消安装「${i.name}」` : `「${i.name}」安装失败，请在「任务」页查看原因`);
                 afterTargets();
             }
         }
@@ -1699,10 +1699,10 @@ async function autoPerf(i) {
     try {
         const st = await real.invoke('perf_status', { dir: i.dir, name: i.name });
         const slugs = (st.entries || []).filter((e) => e.state === 'ok').map((e) => e.slug);
-        if (!slugs.length) return toast(`「${i.name}」这个版本暂时没有能加的优化 Mod`);
+        if (!slugs.length) return toast(`「${i.name}」当前版本暂无可用的优化模组`);
         await real.invoke('perf_apply', { dir: i.dir, name: i.name, slugs });
     } catch (e) {
-        toast(`优化 Mod 没加上：${e}`);
+        toast(`安装优化模组失败：${e}`);
     }
 }
 
@@ -1742,7 +1742,7 @@ async function saveCfg(t) {
     try {
         await real.invoke('set_instance_config', { dir: i.dir, name: i.name, cfg: g });
         i.cfgReal = g;
-        toast('存好了，下次启动生效');
+        toast('设置已保存，下次启动时生效');
     } catch (e) {
         toast(String(e));
     }
@@ -1754,7 +1754,7 @@ async function saveLaunchPrefs(patch) {
     try {
         await real.invoke('set_launch_prefs', { prefs: { directLaunch: p.directLaunch, afterLaunch: p.afterLaunch } });
         real.R.prefs = p;
-        if ('directLaunch' in patch) toast(p.directLaunch ? '直接启动开了：下次双击图标就直接进游戏，按住 Shift 双击才打开界面' : '直接启动关了');
+        if ('directLaunch' in patch) toast(p.directLaunch ? '已开启直接启动：下次双击图标将直接进入游戏，按住 Shift 双击可打开主界面' : '已关闭直接启动');
     } catch (e) {
         toast(String(e));
     }
@@ -1833,7 +1833,7 @@ async function resOpen(id) {
 async function resPlan(version) {
     const d = S.drawer;
     const t = resTarget(ctx());
-    if (!t) return toast('先选一个实例');
+    if (!t) return toast('请先选择一个目标实例');
     const back = { ...d };
     S.drawer = { ...d, state: 'loading' };
     paintDrawer();
@@ -1851,12 +1851,12 @@ async function resPlan(version) {
 async function packInstall(version) {
     const d = S.drawer;
     const dir = $('#packDir')?.value || DIRS.find((x) => x.access === 'direct')?.id;
-    const name = (await askText('新实例叫什么：', d.project?.title || '整合包'))?.trim();
+    const name = (await askText('请输入新实例名称：', d.project?.title || '整合包'))?.trim();
     if (!name || !dir) return;
     try {
         await real.invoke('pack_install_modrinth', { project: d.id, version: version || null, dir, name });
         closeDrawer();
-        toast(`开始装「${name}」，进度在「任务」页`);
+        toast(`已开始安装「${name}」，可在「任务」页查看进度`);
     } catch (e) {
         toast(String(e));
     }
@@ -1871,7 +1871,7 @@ async function resPrimary() {
     try {
         await real.invoke('content_install', { dir: t.dir, name: t.name, kind: real.R.res.kind, items: d.plan });
         closeDrawer();
-        toast('开始装了，进度在「任务」页');
+        toast('已开始安装，可在「任务」页查看进度');
     } catch (e) {
         toast(String(e));
     }
@@ -1900,17 +1900,17 @@ function realCommands(q) {
     out.push({ g: '常用', ic: 'plus', t: '新建实例', run: () => openDrawer() });
     INSTANCES.forEach((x) => out.push({ g: '实例', ic: 'layers', t: `打开 ${x.name}`, sub: sub(x), run: () => selectGo(x.id) }));
     if (i) {
-        out.push({ g: '这个实例', ic: 'folder', t: `打开「${i.name}」的文件夹`, run: () => ACT.folder({ dataset: { v: '' } }) });
-        if (i.loader) out.push({ g: '这个实例', ic: 'folder', t: `打开「${i.name}」的 mods 文件夹`, run: () => ACT.folder({ dataset: { v: 'mods' } }) });
-        out.push({ g: '这个实例', ic: 'list', t: `看「${i.name}」的 Mod`, run: () => setTab('mods') });
-        out.push({ g: '这个实例', ic: 'globe', t: `看「${i.name}」的存档`, run: () => setTab('worlds') });
+        out.push({ g: '这个实例', ic: 'folder', t: `打开「${i.name}」的目录`, run: () => ACT.folder({ dataset: { v: '' } }) });
+        if (i.loader) out.push({ g: '这个实例', ic: 'folder', t: `打开「${i.name}」的 mods 目录`, run: () => ACT.folder({ dataset: { v: 'mods' } }) });
+        out.push({ g: '这个实例', ic: 'list', t: `查看「${i.name}」的模组`, run: () => setTab('mods') });
+        out.push({ g: '这个实例', ic: 'globe', t: `查看「${i.name}」的存档`, run: () => setTab('worlds') });
     }
     out.push({ g: '页面', ic: 'download', t: '下载游戏版本', k: 'Ctrl 2', run: () => goPage('download') });
     out.push({ g: '页面', ic: 'list', t: '任务', k: 'Ctrl 3', run: () => goPage('tasks') });
     out.push({ g: '页面', ic: 'sliders', t: '设置', k: 'Ctrl 5', run: () => goPage('settings') });
     out.push({ g: '设置', ic: 'refresh', t: '重新扫描游戏目录', run: () => ACT['real-rescan']() });
-    out.push({ g: '设置', ic: 'folder', t: '添加 .minecraft 文件夹', run: () => ACT['real-add-dir']() });
-    [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].forEach(([v, t]) => v !== S.theme && out.push({ g: '外观', ic: 'sun', t: `主题改成${t}`, run: () => setPref('theme', v) }));
+    out.push({ g: '设置', ic: 'folder', t: '添加 .minecraft 目录', run: () => ACT['real-add-dir']() });
+    [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].forEach(([v, t]) => v !== S.theme && out.push({ g: '外观', ic: 'sun', t: `切换主题为${t}`, run: () => setPref('theme', v) }));
     out.push({ g: '其他', ic: 'file', t: '关于 LeafStarter', sub: '版本、许可证、第三方许可', run: () => openDrawer({ kind: 'about' }) });
     plug?.palette().forEach((x) => out.push(x));
     return out;
@@ -1933,7 +1933,7 @@ if (REAL) {
         },
         'acct-del': async (el) => {
             const a = real.R.accounts.find((x) => x.id === el.dataset.id);
-            if (!a || !(await ask(`移除账户「${a.name}」？${a.kind === 'msa' ? '以后要用得重新登录。' : ''}`))) return;
+            if (!a || !(await ask(`确定移除账户「${a.name}」？${a.kind === 'msa' ? '移除后再次使用需重新登录。' : ''}`))) return;
             real.invoke('remove_account', { id: a.id }).then((list) => afterAccounts(real.applyAccounts(list)));
         },
         'acct-add-msa': () => msaStart(),
@@ -1978,25 +1978,25 @@ if (REAL) {
         },
         'inst-rename': async () => {
             const i = cur();
-            const name = (await askText(`把「${i.name}」改名为：`, i.name))?.trim();
+            const name = (await askText(`重命名实例「${i.name}」：`, i.name))?.trim();
             if (!name || name === i.name) return;
             try {
                 const n = await real.invoke('rename_instance', { dir: i.dir, name: i.name, newName: name });
                 S.inst = `${i.dir}/${n}`;
-                await realRescan(`改好了：${n}`);
+                await realRescan(`已重命名为「${n}」`);
             } catch (e) {
                 toast(String(e));
             }
         },
         'inst-copy': async () => {
             const i = cur();
-            const name = (await askText('复制出来的这份叫什么：', `${i.name} 的副本`))?.trim();
+            const name = (await askText('请输入副本实例名称：', `${i.name} 的副本`))?.trim();
             if (!name) return;
             toast('正在复制…');
             try {
                 const n = await real.invoke('copy_instance', { dir: i.dir, name: i.name, newName: name });
                 S.inst = `${i.dir}/${n}`;
-                await realRescan(`复制好了：${n}`);
+                await realRescan(`已创建副本「${n}」`);
             } catch (e) {
                 toast(String(e));
             }
@@ -2005,7 +2005,7 @@ if (REAL) {
             const i = cur();
             try {
                 await real.invoke('create_shortcut', { dir: i.dir, name: i.name });
-                toast(`桌面上建好了「${i.name}」的快捷方式，双击就直接启动`);
+                toast(`已在桌面创建「${i.name}」的快捷方式，双击即可直接启动`);
             } catch (e) {
                 toast(String(e));
             }
@@ -2013,11 +2013,11 @@ if (REAL) {
         'lp-after': (el) => saveLaunchPrefs({ afterLaunch: el.dataset.v }),
         'inst-del': async () => {
             const i = cur();
-            const shared = i.isolatedDir ? '它自己的存档、Mod 和配置也在里面，会一起放进去。' : '没开版本隔离，存档和 Mod 在游戏目录里，不会动它们。';
-            if (!(await ask(`把「${i.name}」放进回收站？${shared}后悔了可以从回收站还原。`))) return;
+            const shared = i.isolatedDir ? '该实例独立的存档、模组与配置文件也将一并移入。' : '未启用版本隔离，公用游戏目录中的存档与模组不受影响。';
+            if (!(await ask(`确定将「${i.name}」移至回收站？${shared}可在系统回收站中还原。`))) return;
             try {
                 await real.invoke('delete_instance', { dir: i.dir, name: i.name });
-                await realRescan(`「${i.name}」放进回收站了`);
+                await realRescan(`已将「${i.name}」移至回收站`);
             } catch (e) {
                 toast(String(e));
             }
@@ -2034,15 +2034,15 @@ if (REAL) {
             const i = cur();
             const g = i?.groups?.groups.find((x) => x.id === el.dataset.v);
             if (!g || g.active) return;
-            if (isRunning(i)) return toast('游戏还开着，关掉再切 Mod 组');
-            await mgDo(i, () => real.invoke('mod_group_switch', { dir: i.dir, name: i.name, id: g.id }), `换成「${g.name}」了`);
+            if (isRunning(i)) return toast('请先关闭运行中的游戏，再切换模组预设');
+            await mgDo(i, () => real.invoke('mod_group_switch', { dir: i.dir, name: i.name, id: g.id }), `已切换至「${g.name}」`);
         },
         'mg-new': async () => {
             const i = cur();
             if (!i?.groups) return;
-            const name = await askText('新的 Mod 组叫什么？', `Mod 组 ${i.groups.groups.length + 1}`, { ok: '下一步' });
+            const name = await askText('请输入新模组预设名称：', `模组预设 ${i.groups.groups.length + 1}`, { ok: '下一步' });
             if (name == null || !name.trim()) return;
-            const copy = await ask(`「${name.trim()}」从哪开始？\n复制一份：现在这组的 Mod 都带过去（不多占硬盘）。\n空的：一个 Mod 都没有，自己往里加。`, { ok: '复制现在这组', cancel: '空的' });
+            const copy = await ask(`选择「${name.trim()}」的初始化方式：\n复制当前预设：保留当前全部模组（采用硬链接，不额外占用空间）。\n空白预设：不含任何模组，从零配置。`, { ok: '复制当前预设', cancel: '空白预设' });
             let id;
             try {
                 id = await real.invoke('mod_group_create', { dir: i.dir, name: i.name, group: name.trim(), copy });
@@ -2050,35 +2050,35 @@ if (REAL) {
                 return toast(String(e));
             }
             if (isRunning(i)) {
-                await mgDo(i, null, `建好了，关掉游戏后在上面点它切过去`);
+                await mgDo(i, null, '预设已创建，关闭游戏后可点击切换');
                 return;
             }
-            await mgDo(i, () => real.invoke('mod_group_switch', { dir: i.dir, name: i.name, id }), `建好了，已经换成「${name.trim()}」`);
+            await mgDo(i, () => real.invoke('mod_group_switch', { dir: i.dir, name: i.name, id }), `已创建并切换至「${name.trim()}」`);
         },
         'mg-rename': async (el) => {
             const i = cur();
             const g = i?.groups?.groups.find((x) => x.id === el.dataset.v);
             if (!g) return;
-            const name = await askText('改成什么名字？', g.name);
+            const name = await askText('请输入新名称：', g.name);
             if (name == null || !name.trim() || name.trim() === g.name) return;
-            await mgDo(i, () => real.invoke('mod_group_rename', { dir: i.dir, name: i.name, id: g.id, group: name.trim() }), '改好了');
+            await mgDo(i, () => real.invoke('mod_group_rename', { dir: i.dir, name: i.name, id: g.id, group: name.trim() }), '已重命名');
         },
         'mg-del': async (el) => {
             const i = cur();
             const g = i?.groups?.groups.find((x) => x.id === el.dataset.v);
-            if (!g || !(await ask(`删掉 Mod 组「${g.name}」？里面的 ${g.count} 个 Mod 文件进回收站。`, { ok: '删掉', danger: true }))) return;
-            await mgDo(i, () => real.invoke('mod_group_delete', { dir: i.dir, name: i.name, id: g.id }), '删掉了，文件在回收站');
+            if (!g || !(await ask(`确定删除模组预设「${g.name}」？其中的 ${g.count} 个模组文件将移至回收站。`, { ok: '删除', danger: true }))) return;
+            await mgDo(i, () => real.invoke('mod_group_delete', { dir: i.dir, name: i.name, id: g.id }), '已删除，文件已移至回收站');
         },
-        'real-rescan': () => realRescan('扫描完了'),
+        'real-rescan': () => realRescan('目录扫描完成'),
         'tmpl-apply': async () => {
             const i = cur();
             const from = byId(document.getElementById('tmplFrom')?.value);
             const groups = [...document.querySelectorAll('[data-tg]')].filter((x) => x.checked).map((x) => x.dataset.tg);
-            if (!from || !groups.length) return toast('选一个实例，再勾上要套哪些');
-            if (isRunning(i)) return toast('游戏退出时会覆盖设置，先关掉游戏再套');
+            if (!from || !groups.length) return toast('请先选择来源实例并勾选需要同步的配置项');
+            if (isRunning(i)) return toast('游戏退出时会覆盖配置文件，请先关闭游戏再应用');
             try {
                 const r = await real.invoke('apply_options', { dir: i.dir, name: i.name, fromDir: from.dir, fromName: from.name, groups });
-                toast(`从「${from.name}」套用了 ${r.count} 项${r.skipped.length ? `，${r.skipped.length} 个键位这个版本没有，跳过了` : ''}。下次启动生效`, { ms: 6000 });
+                toast(`已从「${from.name}」应用 ${r.count} 项配置${r.skipped.length ? `（已跳过 ${r.skipped.length} 项不兼容键位）` : ''}，下次启动生效`, { ms: 6000 });
             } catch (e) {
                 toast(String(e));
             }
@@ -2087,7 +2087,7 @@ if (REAL) {
             const i = cur();
             try {
                 const e = await real.invoke('bisect_estimate', { dir: i.dir, name: i.name });
-                if (!(await ask(`会自动启动大约 ${e.launches} 次游戏，每次只开 ${e.mods} 个 Mod 里的一部分，看启动时崩不崩。\n\n游戏窗口会自己弹出来又关掉，期间别动它；只查进主菜单之前的崩溃。查完 Mod 的开关会还原。\n\n开始吗？`))) return;
+                if (!(await ask(`将自动启动约 ${e.launches} 次游戏，每次启用 ${e.mods} 个模组中的一部分以定位崩溃源。\n\n期间游戏窗口会自动打开并关闭，请勿手动操作（仅适用于进入主菜单前的崩溃）。排查结束后会自动恢复原有模组开关状态。\n\n是否开始？`))) return;
                 RUN.delete(i.id);
                 real.R.bisect.set(i.id, { phase: 'starting', key: i.id });
                 refresh(i.id, true);
@@ -2100,7 +2100,7 @@ if (REAL) {
         },
         'bisect-cancel': () => {
             real.invoke('bisect_cancel', { key: cur().id });
-            toast('等这一次启动结束就停下，然后还原 Mod 开关');
+            toast('将在本次启动测试结束后停止排查，并自动还原模组状态');
         },
         'bisect-dismiss': () => {
             real.R.bisect.delete(cur().id);
@@ -2109,10 +2109,10 @@ if (REAL) {
         'bisect-disable': async (el) => {
             const i = cur();
             const m = i.mods.find((x) => x.file === el.dataset.v);
-            if (!m) return toast('找不到这个文件了，重新扫描一下');
+            if (!m) return toast('未找到该模组文件，请重新扫描目录');
             try {
                 await real.setMod(i, m, false);
-                toast(`禁用了「${m.name}」，再启动试试`);
+                toast(`已禁用「${m.name}」，可尝试重新启动游戏`);
                 real.R.bisect.delete(i.id);
                 refresh(i.id, true);
             } catch (err) {
@@ -2146,10 +2146,10 @@ if (REAL) {
             const i = cur();
             const w = i.worlds.find((x) => x.folder === el.dataset.v);
             closePop();
-            toast(`正在给「${w.name}」存一份…`);
+            toast(`正在为「${w.name}」创建备份…`);
             try {
                 await real.invoke('world_snapshot', { dir: i.dir, name: i.name, world: w.folder });
-                toast(`「${w.name}」存好了`);
+                toast(`「${w.name}」备份完成`);
             } catch (e) {
                 toast(String(e));
             }
@@ -2158,10 +2158,10 @@ if (REAL) {
             const i = cur();
             const w = i.worlds.find((x) => x.folder === el.dataset.v);
             closePop();
-            if (!(await ask(`把「${w.name}」退回到这一份？现在的样子会先存一份，后悔了还能再退回来。`))) return;
+            if (!(await ask(`确定将「${w.name}」恢复至此备份？恢复前会自动备份当前存档，随时可撤销。`))) return;
             try {
                 await real.invoke('world_restore', { dir: i.dir, name: i.name, world: w.folder, id: el.dataset.id });
-                toast(`「${w.name}」退回好了`);
+                toast(`「${w.name}」已恢复至所选备份`);
                 i.loaded = false;
                 ensureDetails(i);
             } catch (e) {
@@ -2177,27 +2177,27 @@ if (REAL) {
                 toast(String(e));
             }
         },
-        'lan-copy': (el) => navigator.clipboard?.writeText(el.dataset.v).then(() => toast('配对码复制好了，到另一台电脑上点「输入配对码」粘贴'), () => toast('复制不了，选中那串字后按 Ctrl C')),
+        'lan-copy': (el) => navigator.clipboard?.writeText(el.dataset.v).then(() => toast('配对码已复制，请在另一台设备点击「输入配对码」粘贴'), () => toast('无法访问剪贴板，请手动选中后按 Ctrl+C 复制')),
         'lan-join': async () => {
-            const code = (await askText('粘贴另一台设备上显示的配对码（LS1. 开头）：'))?.trim();
+            const code = (await askText('请粘贴另一台设备的配对码（LS1. 开头）：'))?.trim();
             if (!code) return;
             toast('正在配对…');
             try {
                 const r = await real.invoke('lan_pair', { code });
                 real.R.lan = r.status;
                 paintView();
-                toast(`配好了：${r.name}`);
+                toast(`配对成功：${r.name}`);
             } catch (e) {
                 toast(String(e), { ms: 8000 });
             }
         },
         'lan-forget': async (el) => {
-            if (!(await ask('移除这台设备？以后要再同步得重新配对。'))) return;
+            if (!(await ask('确定移除此设备？后续同步需重新配对。'))) return;
             real.R.lan = await real.invoke('lan_forget', { id: el.dataset.id }).catch((e) => (toast(String(e)), real.R.lan));
             paintView();
         },
         'lan-rename': async () => {
-            const name = (await askText('这台设备叫什么：', real.R.lan?.me.name || ''))?.trim();
+            const name = (await askText('请输入本机设备名称：', real.R.lan?.me.name || ''))?.trim();
             if (!name) return;
             try {
                 real.R.lan = await real.invoke('lan_rename', { name });
@@ -2224,12 +2224,12 @@ if (REAL) {
             const x = d.list.find((y) => y.key === el.dataset.v);
             const dir = $('#lanDir')?.value;
             if (!x || !dir) return;
-            const name = (await askText('在这台电脑上叫什么：', x.name))?.trim();
+            const name = (await askText('请输入导入后的实例名称：', x.name))?.trim();
             if (!name) return;
             try {
                 await real.invoke('lan_pull', { peer: d.peer, remote: x.key, dir, name });
                 closeDrawer();
-                toast(`开始拿「${x.name}」，进度在「任务」页`);
+                toast(`已开始拉取「${x.name}」，可在「任务」页查看进度`);
             } catch (e) {
                 toast(String(e));
             }
@@ -2242,11 +2242,11 @@ if (REAL) {
             try {
                 let r = await run(null);
                 if (r.outcome.kind === 'conflict') {
-                    const mine = (await ask(`「${w.name}」两边都改过。\n\n点「确定」用这台电脑上的，点「取消」用「${i.link.peerName || '另一台设备'}」上的。\n没选上的那份会先存进历史，不会丢。`));
+                    const mine = (await ask(`「${w.name}」在两端均有修改。\n\n点击「确定」保留本机存档，点击「取消」使用「${i.link.peerName || '远端设备'}」的存档。\n未被采用的版本将自动存入历史备份，不会丢失。`));
                     r = await run(mine ? 'mine' : 'theirs');
                 }
                 const o = r.outcome;
-                toast(o.kind === 'same' ? `「${w.name}」两边一样，不用同步` : r.direction === 'push' ? `「${w.name}」传过去了` : `「${w.name}」拿过来了`);
+                toast(o.kind === 'same' ? `「${w.name}」两端一致，无需同步` : r.direction === 'push' ? `「${w.name}」已推送至对方设备` : `「${w.name}」已同步至本机`);
                 i.loaded = false;
                 ensureDetails(i);
             } catch (e) {
@@ -2279,22 +2279,22 @@ if (REAL) {
             try {
                 const p = await real.invoke('pack_read', { path });
                 const fmt = { mrpack: 'Modrinth', curseforge: 'CurseForge', multimc: 'MultiMC / Prism', mcbbs: 'MCBBS / HMCL' }[p.format] || p.format;
-                const name = (await askText(`「${p.name}」${p.version ? ` ${p.version}` : ''}（${fmt} 整合包）\n游戏 ${p.mc}${p.loader ? ` · ${p.loader[0]} ${p.loader[1]}` : ''} · 要下载 ${p.files} 个文件${p.manual ? `，${p.manual} 个要自己下` : ''}\n\n新实例叫什么：`, p.name))?.trim();
+                const name = (await askText(`「${p.name}」${p.version ? ` ${p.version}` : ''}（${fmt} 整合包）\n游戏版本 ${p.mc}${p.loader ? ` · ${p.loader[0]} ${p.loader[1]}` : ''} · 共需下载 ${p.files} 个文件${p.manual ? `（含 ${p.manual} 个需手动下载）` : ''}\n\n请输入新实例名称：`, p.name))?.trim();
                 if (!name) return;
                 const dir = $('#packDir')?.value || DIRS.find((x) => x.access === 'direct')?.id;
                 await real.invoke('pack_install', { path, dir, name });
-                toast(`开始装「${name}」，进度在「任务」页`);
+                toast(`已开始安装「${name}」，可在「任务」页查看进度`);
             } catch (e) {
                 toast(String(e), { ms: 8000 });
             }
         },
         'pack-export': async () => {
             const i = cur();
-            const saves = (await ask('导出的整合包里带上存档吗？\n\n点「确定」带上，点「取消」不带（发给别人时一般不带）。'));
+            const saves = (await ask('导出的整合包是否包含世界存档？\n\n点击「确定」包含存档，点击「取消」不包含（分享给他人时通常无需包含）。'));
             toast('正在导出…');
             try {
                 const r = await real.invoke('pack_export', { dir: i.dir, name: i.name, saves });
-                toast(`导出好了，放在桌面：${r.path}。Modrinth 认得的 ${r.linked} 个 Mod 只写了下载地址，另外 ${r.bundled} 个直接打包进去了`, { ms: 9000 });
+                toast(`整合包已导出至桌面：${r.path}（${r.linked} 个 Modrinth 模组以索引方式引用，${r.bundled} 个文件已打包）`, { ms: 9000 });
             } catch (e) {
                 toast(String(e));
             }
@@ -2318,17 +2318,17 @@ if (REAL) {
             const i = cur();
             const files = [...document.querySelectorAll('.zh-pick input:checked')].map((x) => x.value);
             const opts = { community: !!$('#zhCom')?.checked, ai: !!$('#zhAi')?.checked, files };
-            if (!opts.community && !opts.ai) return toast('两个都没选');
+            if (!opts.community && !opts.ai) return toast('请至少选择一种汉化方式');
             try {
                 await real.invoke('i18n_run', { dir: i.dir, name: i.name, opts });
-                toast('开始补中文，进度在「任务」页');
+                toast('已开始生成模组汉化，可在「任务」页查看进度');
             } catch (e) {
                 toast(String(e));
             }
         },
         'zh-remove': async () => {
             const i = cur();
-            if (!(await ask('拿掉「LeafStarter 汉化」资源包？文件夹放进回收站，游戏里的设置也去掉。'))) return;
+            if (!(await ask('确定移除「LeafStarter 汉化」资源包？文件将移至回收站并从游戏配置中取消启用。'))) return;
             await real.invoke('i18n_remove', { dir: i.dir, name: i.name }).catch((e) => toast(String(e)));
             zhScan(i);
         },
@@ -2348,14 +2348,14 @@ if (REAL) {
             const x = real.R.updates.get(i.id)?.updates[Number(el.dataset.k)];
             if (!x) return;
             await real.invoke('content_install', { dir: i.dir, name: i.name, kind: 'mod', items: [x.item] }).catch((e) => toast(String(e)));
-            toast(`开始更新「${x.title}」`);
+            toast(`已开始更新「${x.title}」`);
         },
         'mod-up-all': async () => {
             const i = cur();
             const u = real.R.updates.get(i.id);
             if (!u?.updates.length) return;
             await real.invoke('content_install', { dir: i.dir, name: i.name, kind: 'mod', items: u.updates.map((x) => x.item) }).catch((e) => toast(String(e)));
-            toast(`开始更新 ${u.updates.length} 个 Mod，进度在「任务」页`);
+            toast(`已开始更新 ${u.updates.length} 个模组，可在「任务」页查看进度`);
             real.R.updates.delete(i.id);
         },
         // 概览卡片上的几个按钮
@@ -2370,7 +2370,7 @@ if (REAL) {
                 await real.invoke('mod_trash', { dir: i.dir, name: i.name, file: m.file });
                 i.mods.splice(i.mods.indexOf(m), 1);
                 paintBody();
-                toast(`「${m.name}」放进回收站了`);
+                toast(`已将「${m.name}」移至回收站`);
             } catch (e) {
                 toast(String(e));
             }
@@ -2398,13 +2398,13 @@ if (REAL) {
             const u = el.dataset.v === 'other' ? i.packUpd?.other : i.packUpd;
             if (!u?.latestId) return;
             const warn = el.dataset.v === 'other' ? `
-这会把游戏换成 ${u.mc?.slice(-1)[0] || '新版本'}：存档用新版本打开后就回不了旧版本，重要的存档先在「存档」里存一份。` : '';
-            if (!(await ask(`把「${i.name}」更新到 ${u.latest}？
-你改过的配置和自己加的 Mod 不会动，换下来的旧文件会先备份。${warn}`))) return;
+此操作将切换游戏版本至 ${u.mc?.slice(-1)[0] || '新版本'}。世界存档经新版本加载后无法降级，建议先在「存档」页备份重要世界。` : '';
+            if (!(await ask(`确定将「${i.name}」更新至 ${u.latest}？
+自定义配置与自行添加的模组将保留，被替换的旧文件会自动备份。${warn}`))) return;
             try {
                 await real.invoke('pack_update', { dir: i.dir, name: i.name, version: u.latestId, file: null });
                 i.packUpd = null;
-                toast('开始更新了，进度在「任务」页');
+                toast('已开始更新整合包，可在「任务」页查看进度');
             } catch (e) {
                 toast(String(e));
             }
@@ -2415,11 +2415,11 @@ if (REAL) {
             if (!path) return;
             try {
                 const p = await real.invoke('pack_read', { path });
-                if (!(await ask(`用「${p.name}」${p.version ? ` ${p.version}` : ''}更新「${i.name}」？
-你改过的配置和自己加的 Mod 不会动，换下来的旧文件会先备份。`))) return;
+                if (!(await ask(`确定使用「${p.name}」${p.version ? ` ${p.version}` : ''} 更新「${i.name}」？
+自定义配置与自行添加的模组将保留，被替换的旧文件会自动备份。`))) return;
                 await real.invoke('pack_update', { dir: i.dir, name: i.name, version: null, file: path });
                 i.packUpd = null;
-                toast('开始更新了，进度在「任务」页');
+                toast('已开始更新整合包，可在「任务」页查看进度');
             } catch (e) {
                 toast(String(e), { ms: 8000 });
             }
@@ -2438,22 +2438,22 @@ if (REAL) {
         'perf-apply': async () => {
             const i = cur();
             const slugs = [...document.querySelectorAll('[data-pf]')].filter((x) => x.checked).map((x) => x.dataset.pf);
-            if (!slugs.length) return toast('先勾上要加的');
+            if (!slugs.length) return toast('请先勾选需要安装的优化模组');
             try {
                 await real.invoke('perf_apply', { dir: i.dir, name: i.name, slugs });
                 i.perf = null;
                 paintBody();
-                toast('开始加了，进度在「任务」页');
+                toast('已开始安装优化模组，可在「任务」页查看进度');
             } catch (e) {
                 toast(String(e));
             }
         },
         'perf-remove': async () => {
             const i = cur();
-            if (!(await ask('把之前加的优化 Mod 放进回收站？别的 Mod 不动。'))) return;
+            if (!(await ask('确定移除此前安装的优化模组？对应文件将移至回收站，其他模组不受影响。'))) return;
             try {
                 const n = await real.invoke('perf_remove', { dir: i.dir, name: i.name });
-                toast(`撤掉了 ${n} 个`);
+                toast(`已移除 ${n} 个优化模组`);
                 i.perf = null;
                 i.loaded = false;
                 ensureDetails(i);
@@ -2461,14 +2461,14 @@ if (REAL) {
                 toast(String(e));
             }
         },
-        'seed-copy': (el) => navigator.clipboard?.writeText(el.dataset.v).then(() => toast(`种子 ${el.dataset.v} 复制好了`), () => toast('复制不了，选中按钮上的数字后按 Ctrl C')),
+        'seed-copy': (el) => navigator.clipboard?.writeText(el.dataset.v).then(() => toast(`已复制世界种子：${el.dataset.v}`), () => toast('无法访问剪贴板，请手动复制')),
         'real-add-dir': async () => {
             try {
                 const path = await real.invoke('pick_folder');
                 if (!path) return;
                 real.applyTargets(await real.invoke('add_manual_dir', { path }));
                 afterTargets();
-                toast('加好了');
+                toast('已添加游戏目录');
             } catch (e) {
                 toast(String(e));
             }
@@ -2481,7 +2481,7 @@ if (REAL) {
             try {
                 real.applyTargets(await real.invoke('remove_target', { id: el.dataset.id }));
                 afterTargets();
-                toast('移除了（文件夹本身没动）');
+                toast('已从列表移除（本地文件夹不会被删除）');
             } catch (e) {
                 toast(String(e));
             }
@@ -2489,7 +2489,7 @@ if (REAL) {
         'java-refresh': async () => {
             await real.reloadJava();
             if (S.page === 'settings') paintView();
-            toast('检测完了');
+            toast('Java 环境扫描完成');
         },
         'data-open': () => real.invoke('open_path', { path: real.R.info.dataDir }).catch((e) => toast(String(e))),
         // 从下载页进来默认装原版：老版本、快照多半没有加载器，要的话再自己选
@@ -2519,9 +2519,9 @@ if (REAL) {
         'rs-add': () => {
             const name = $('#rsName').value.trim() || '自定义镜像';
             const base = $('#rsBase').value.trim().replace(/\/+$/, '');
-            if (!/^https?:\/\//.test(base)) return toast('镜像地址要以 http:// 或 https:// 开头');
+            if (!/^https?:\/\//.test(base)) return toast('镜像地址需以 http:// 或 https:// 开头');
             saveNet({ custom: [...(real.R.sources.settings.custom || []), { id: 'custom-' + Date.now(), name, kind: 'bmclapi', base, builtin: false, enabled: true }] });
-            toast('加好了，记得测速');
+            toast('自定义镜像已添加，建议点击测速检验可用性');
         },
     });
     // AI 助手和设置里的 AI 源、MCP（M9）；常驻服务器（M10）
@@ -2592,15 +2592,15 @@ document.addEventListener('change', (e) => {
     if (REAL && t.id === 'mpNodes') {
         return real.invoke('mp_nodes_set', { nodes: t.value.split(/\r?\n/) }).then((nodes) => {
             real.R.mpNodes = { ...real.R.mpNodes, nodes };
-            toast(nodes.length ? `存好了，P2P 用这 ${nodes.length} 个节点` : '清空了，P2P 用默认节点');
+            toast(nodes.length ? `已保存，联机将使用这 ${nodes.length} 个自定义节点` : '已恢复使用默认联机节点');
         }, (e) => toast(String(e), { ms: 7000 }));
     }
     if (REAL && t.id === 'rsProxyMode') {
         real.R.proxyCustom = t.value === 'custom';
         if (t.value === 'custom') return paintView();
-        return saveNet({ proxy: t.value === 'none' ? 'none' : '' }).then((ok) => ok && toast('代理改了，重开启动器后生效'));
+        return saveNet({ proxy: t.value === 'none' ? 'none' : '' }).then((ok) => ok && toast('代理设置已保存，重启启动器后生效'));
     }
-    if (REAL && t.id === 'rsProxy') return saveNet({ proxy: t.value.trim() || '' }).then((ok) => ok && toast(t.value.trim() ? '代理改了，重开启动器后生效' : '代理清空了，重开后跟随系统'));
+    if (REAL && t.id === 'rsProxy') return saveNet({ proxy: t.value.trim() || '' }).then((ok) => ok && toast(t.value.trim() ? '代理设置已保存，重启启动器后生效' : '已清除自定义代理，重启后跟随系统设置'));
     if (t.dataset.hf) return mp.drawerInput(t);
     if (skin.change(t) || tools.change(t) || aisrc.change(t) || plugins.change(t)) return;
     if (t.dataset.wd) return world.wdChange(t);
@@ -2918,18 +2918,18 @@ if (REAL) {
             // Mod 开关还原了，重新读
             i.loaded = false;
             ensureDetails(i);
-            toast(p.msg || '查完了', { ms: 8000 });
+            toast(p.msg || '排查完成', { ms: 8000 });
         }
         refresh(p.key, true);
     });
     // 界面加载完之前就开始的启动（直接启动、跳转列表）：补上状态
     real.invoke('run_states').then((list) => list.forEach((p) => {
-        if (p.phase === 'failed') toast(`没能启动：${p.detail}`, { ms: 8000 });
+        if (p.phase === 'failed') toast(`启动失败：${p.detail}`, { ms: 8000 });
         else onLaunchState(p);
     }));
     real.invoke('direct_notice').then((p) => p && onDirectNotice(p));
     // 插件：读列表和贡献；后台拉一次市场索引，顺便按吊销名单停用
     plug.load().then(() => real.invoke('plugin_index').then(() => plug.load(), () => {}));
     ensureDetails(cur());
-    if (real.R.info?.importedFrom) toast('已经从方块补给搬来下载源设置和手动添加的目录');
+    if (real.R.info?.importedFrom) toast('已自动导入原有下载源设置与自定义游戏目录');
 }

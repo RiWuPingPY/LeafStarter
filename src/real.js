@@ -11,7 +11,7 @@ export const invoke = (cmd, args) => T.core.invoke(cmd, args);
 export const listen = (ev, fn) => T.event.listen(ev, fn);
 
 // 还没做的功能统一这么说，不假装做成了
-export const NOT_YET = '这个功能还在做，按规划一项项接上';
+export const NOT_YET = '该功能正在开发中，敬请期待';
 
 // 后端给的原始数据，设置页、下载页直接用
 export const R = { info: null, targets: [], manifest: null, manifestError: '', sources: null, taskOf: new Map(), lv: {}, accounts: [], defaultAccount: 'none', bisect: new Map(), zh: new Map(), res: { kind: 'mod', source: 'modrinth', q: '', sort: 'relevance', fit: true, inst: null, hits: [], total: 0, loading: false, error: '' }, updates: new Map() };
@@ -259,7 +259,7 @@ async function fetchLoader(loader, mc) {
 // ---------- 安装 ----------
 export async function install(dir, name, mc, loader) {
     const pick = loader ? R.lv[`${loader}:${mc}`]?.pick : null;
-    if (loader && !pick) throw new Error(`还没查到 ${loader} 的版本`);
+    if (loader && !pick) throw new Error(`未获取到 ${loader} 版本信息`);
     const id = await invoke('start_install', {
         req: { targetId: dir.id, mcVersion: mc, name, loader: loader ? { kind: LOADER_KIND[loader], id: pick.id, version: pick.version } : null, overwrite: false },
     });
@@ -278,7 +278,7 @@ function taskFrom(t) {
     const pct = t.state === 'done' ? 100
         : t.bytesTotal > 0 ? Math.min(99, Math.round((t.bytesDone / t.bytesTotal) * 100))
         : t.filesTotal > 0 ? Math.min(99, Math.round((t.filesDone / t.filesTotal) * 100)) : 0;
-    const stage = t.state === 'running' ? t.stage : t.state === 'failed' ? `没成：${t.error || '原因不明'}` : t.state === 'cancelled' ? '取消了' : '';
+    const stage = t.state === 'running' ? t.stage : t.state === 'failed' ? `失败：${t.error || '未知错误'}` : t.state === 'cancelled' ? '已取消' : '';
     return {
         id: 'b' + t.id, bid: t.id, title: t.title, sub: [t.subtitle, t.target].filter(Boolean).join(' · '),
         state: STATE[t.state] || 'run', pct, at: t.finished || t.started || Date.now(), stage, error: t.error || '', note: t.note || '',
@@ -346,7 +346,7 @@ export function applyAccounts(list) {
     const faces = new Map(ACCOUNTS.map((a) => [a.id, a.face]));
     replace(ACCOUNTS, list.length
         ? list.map((a) => ({ id: a.id, name: a.name, label: acctLabel(a), face: (a.skin && faces.get(a.id)) || 'steve', kind: a.kind, def: a.default }))
-        : [{ id: 'none', name: '还没有账户', label: '点这里添加', face: 'steve', none: true }]);
+        : [{ id: 'none', name: '未登录账户', label: '点击添加账户', face: 'steve', none: true }]);
     R.defaultAccount = list.find((a) => a.default)?.id || list[0]?.id || 'none';
     for (const a of list.filter((x) => x.skin)) {
         skinFace(a.skin, a.slim).then((key) => {

@@ -128,7 +128,7 @@ export function createAgentReal(api) {
         if (p.kind === 'confirm' && p.session === 'mcp') {
             if (!A.open) open();
             add({ kind: 'confirm', state: 'wait', cid: p.id, level: p.level, title: p.title, detail: inputText(p.input), from: '外部 AI 客户端（MCP）' });
-            toast('外部 AI 客户端要做一件事，在 AI 助手面板里等你确认', { ms: 6000 });
+            toast('外部 AI 客户端请求执行操作，请在 AI 助手面板确认', { ms: 6000 });
             return;
         }
         if (p.session !== A.session) return;
@@ -175,8 +175,8 @@ export function createAgentReal(api) {
         const ta = $('#agInput');
         text = text ?? ta?.value.trim();
         if (!text) return;
-        if (A.busy) return toast('上一句还没回完');
-        if (!api.aiReady()) return toast('先到设置里加一个 AI 源');
+        if (A.busy) return toast('正在回复中，请稍候');
+        if (!api.aiReady()) return toast('请先在设置中配置 AI 源');
         if (ta && text === ta.value.trim()) ta.value = '';
         add({ kind: 'user', text });
         // 当前选中的实例告诉模型，免得它先去猜
@@ -207,7 +207,7 @@ export function createAgentReal(api) {
             const out = await invoke('agent_undo', { session: sess, step: it.step });
             it.undone = true;
             update(it);
-            toast(`撤回了：${out}`);
+            toast(`已撤回：${out}`);
             // 改了 Mod、内存这些：实例要重新读
             const i = api.cur();
             if (i) {
@@ -220,7 +220,7 @@ export function createAgentReal(api) {
     }
 
     function reset() {
-        if (A.busy) return toast('等这一句回完再开新会话');
+        if (A.busy) return toast('请等待当前回复完成后再新建会话');
         invoke('agent_reset', { session: A.session });
         A.session = 'ui' + Date.now();
         A.items = [];
@@ -241,7 +241,7 @@ export function createAgentReal(api) {
         A,
         open: () => open(),
         // 别的地方（开服失败）带着一段话打开助手
-        ask: (text) => (api.aiReady() ? open(text) : (open(), toast('先到设置里加一个 AI 源'))),
+        ask: (text) => (api.aiReady() ? open(text) : (open(), toast('请先在设置中配置 AI 源'))),
         close,
         rerender: () => A.open && render(),
         send: () => send(),
@@ -307,17 +307,17 @@ export function createAiSettings(api) {
                 extra = JSON.parse(ex);
                 if (!extra || typeof extra !== 'object' || Array.isArray(extra)) throw new Error();
             } catch {
-                return toast('额外参数要是一个 JSON 对象，比如 {"temperature": 0.3}');
+                return toast('额外参数须为有效的 JSON 对象，例如 {"temperature": 0.3}');
             }
         }
-        if (d.kind !== 'anthropic' && !d.base.trim()) return toast('填一下地址');
-        if (!d.model.trim() && d.kind !== 'anthropic') return toast('填一下模型名');
+        if (d.kind !== 'anthropic' && !d.base.trim()) return toast('请填写接口地址');
+        if (!d.model.trim() && d.kind !== 'anthropic') return toast('请填写模型名称');
         const source = { id: d.id, preset: d.preset, name: d.name.trim() || AI_PRESETS[d.preset]?.name || 'AI', kind: d.kind, base: d.base.trim(), model: d.model.trim(), effort: d.effort || '', maxTokens: d.maxTokens ? Number(d.maxTokens) : null, extra };
         try {
             const v = await invoke('ai_save_source', { source, key: d.keyTouched ? d.key : null });
             E.draft = null;
             apply(v);
-            toast(d.id ? '存好了' : '加好了，可以「测试连接」看看');
+            toast(d.id ? '已保存' : '已添加，可点击「测试」验证连接');
         } catch (e) {
             toast(String(e));
         }
@@ -337,7 +337,7 @@ export function createAiSettings(api) {
 
     async function del(id) {
         const s = R.ai.sources.find((x) => x.id === id);
-        if (!s || !(await ask(`删掉 AI 源「${s.name}」？保存的 Key 也一起删掉。`))) return;
+        if (!s || !(await ask(`确定移除 AI 源「${s.name}」吗？关联的 API Key 也将一并删除。`))) return;
         apply(await invoke('ai_delete_source', { id }));
         if (E.draft?.id === id) E.draft = null;
     }
@@ -361,7 +361,7 @@ export function createAiSettings(api) {
         if (!p) return;
         try {
             await invoke('mcp_install', { client: p.client, write: true });
-            toast(`写好了（原来的文件备份成 .leafstarter-bak）。重开 ${p.client === 'cursor' ? 'Cursor' : 'Claude 桌面版'} 就能用`, { ms: 7000 });
+            toast(`配置已写入（原文件已备份），重启 ${p.client === 'cursor' ? 'Cursor' : 'Claude 桌面版'} 后生效`, { ms: 7000 });
             E.mcpPreview = null;
             paint();
         } catch (e) {
@@ -372,7 +372,7 @@ export function createAiSettings(api) {
     return {
         E,
         actions: {
-            'ai-add': (el) => api.openPop(el, '<div class="pop-h">加一个 AI 源</div>' + [['云端', ['claude', 'deepseek', 'qwen', 'kimi', 'glm', 'custom']], ['本机', ['ollama', 'llama']]].map(([g, ks]) => `<div class="pop-sub">${g}</div>` + ks.map((k) => `<button type="button" class="pop-item" data-act="ai-new" data-v="${k}">${icon(g === '本机' ? 'monitor' : 'cloud', 16)}<span class="tx"><span class="nm">${esc(AI_PRESETS[k].name)}</span></span></button>`).join('')).join(''), 'below'),
+            'ai-add': (el) => api.openPop(el, '<div class="pop-h">添加 AI 源</div>' + [['云端', ['claude', 'deepseek', 'qwen', 'kimi', 'glm', 'custom']], ['本机', ['ollama', 'llama']]].map(([g, ks]) => `<div class="pop-sub">${g}</div>` + ks.map((k) => `<button type="button" class="pop-item" data-act="ai-new" data-v="${k}">${icon(g === '本机' ? 'monitor' : 'cloud', 16)}<span class="tx"><span class="nm">${esc(AI_PRESETS[k].name)}</span></span></button>`).join('')).join(''), 'below'),
             'ai-new': (el) => {
                 api.closePop(false);
                 edit(null, el.dataset.v);
@@ -404,7 +404,7 @@ export function createAiSettings(api) {
             },
             'mcp-copy': (el) => {
                 const t = $(el.dataset.v)?.textContent || '';
-                navigator.clipboard.writeText(t).then(() => toast('复制好了'), () => toast('复制不了，手动选中复制吧'));
+                navigator.clipboard.writeText(t).then(() => toast('已复制'), () => toast('复制失败，请手动复制'));
             },
         },
         // 输入框：草稿字段

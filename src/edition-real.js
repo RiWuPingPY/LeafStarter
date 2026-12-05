@@ -4,9 +4,9 @@ import { icon } from './icons.js';
 import { invoke, R } from './real.js';
 
 const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" class="${String(cur) === v ? 'on' : ''}" aria-pressed="${String(cur) === v}">${t}</button>`).join('')}</div>`;
-const FEATS = [['download', '下载页'], ['ai', 'AI 助手'], ['skin', '皮肤工作台'], ['world', '世界工具'], ['mp', '常驻服务器'], ['sync', '手机电脑同步']];
+const FEATS = [['download', '下载页'], ['ai', 'AI 助手'], ['skin', '皮肤工作台'], ['world', '世界工具'], ['mp', '常驻服务器'], ['sync', '设备同步']];
 // 能锁住、不让玩家改的设置（和后端 edition::LOCKS 一致）
-const LOCKS = [['theme', '主题和动效'], ['sources', '下载源、代理和限速'], ['java', 'Java'], ['instances', '新建、删除、改名实例'], ['launchArgs', '实例的内存和 JVM 参数']];
+const LOCKS = [['theme', '主题与动效'], ['sources', '下载源、代理与限速'], ['java', 'Java'], ['instances', '实例的新建、删除与重命名'], ['launchArgs', '实例内存与 JVM 参数']];
 const COLORS = ['#0E7C86', '#2F7D5B', '#6D4ED6', '#C0392B', '#E67E22', '#2E6FD8', '#1F1D26'];
 
 // 定制包 → 原型里定制版用的那套状态（主题、留哪些功能、极简）
@@ -31,11 +31,11 @@ export function applyEdition(api) {
     const proto = $('.brand .proto');
     if (proto) {
         proto.textContent = on ? '基于 LeafStarter' : '';
-        proto.title = on ? '这一行由程序固定显示，定制包里关不掉' : '';
+        proto.title = on ? '由 LeafStarter 驱动' : '';
     }
     for (const [k] of FEATS) app.classList.toggle(`d-no${k}`, on && e.features[k] === false);
     for (const [k] of LOCKS) app.classList.toggle(`lk-${k}`, on && (e.lock || []).includes(k));
-    if (on && e.pluginsAdded?.length) setTimeout(() => toast(`定制包带的插件装上了：${e.pluginsAdded.join('、')}`, { ms: 6000 }), 800);
+    if (on && e.pluginsAdded?.length) setTimeout(() => toast(`已自动安装定制包附带插件：${e.pluginsAdded.join('、')}`, { ms: 6000 }), 800);
     api.applyLook?.();
 }
 
@@ -47,7 +47,7 @@ export function editionCards(c) {
     const installed = p.name && c.INSTANCES.some((i) => i.name === p.name);
     return `${e.splash ? `<section class="card ed-splash"><img src="${e.splash}" alt="${esc(e.name)}"></section>` : ''}${e.home.notice ? `<section class="card ed-notice"><h3>${icon('alert', 16)}公告</h3><p>${esc(e.home.notice)}</p></section>` : ''}
         ${e.servers.length ? `<section class="card"><h3>${icon('server', 16)}服务器</h3><div class="rows">${e.servers.map((s) => `<div class="row"><span class="tx"><span class="nm">${esc(s.name || s.address)}</span><span class="sb mono">${esc(s.address)}</span></span><button type="button" class="btn sm ghost" data-act="srv-copy" data-v="${esc(s.address)}">${icon('copy', 13)}复制地址</button></div>`).join('')}</div></section>` : ''}
-        ${p.name && !installed && (e.hasPack || p.modrinth) ? `<section class="card"><h3>${icon('package', 16)}${esc(p.name)}</h3><p>${esc(e.name)} 的整合包（${esc(p.mc || '')} ${esc(p.loader || '')}），装好就是一个实例。</p><div class="actions"><button type="button" class="btn pri" data-act="ed-pack">${icon('download')}安装整合包</button></div></section>` : ''}`;
+        ${p.name && !installed && (e.hasPack || p.modrinth) ? `<section class="card"><h3>${icon('package', 16)}${esc(p.name)}</h3><p>${esc(e.name)} 推荐整合包（${esc(p.mc || '')} ${esc(p.loader || '')}），点击即可安装为新实例。</p><div class="actions"><button type="button" class="btn pri" data-act="ed-pack">${icon('download')}安装整合包</button></div></section>` : ''}`;
 }
 
 // 极简：只有公告、服务器和启动
@@ -60,14 +60,14 @@ export function editionPanel(c) {
     let cur;
     if (e?.error) cur = `<p class="callout warn">${icon('alert', 14)}<span>${esc(e.error)}</span></p>`;
     else if (e) {
-        cur = `<div class="kv"><div class="k"><b>${esc(e.name)}</b><small>作者 ${esc(e.author || '没写')}${e.version ? ` · ${esc(e.version)}` : ''} · 签名指纹 <span class="mono">${esc(e.fingerprint)}</span> · ${e.beside ? '放在 LeafStarter 旁边' : '导入的'}</small></div>
-            <div class="v">${e.update ? `<button type="button" class="btn sm" data-act="ed-update">${icon('refresh', 13)}检查更新</button>` : ''}${e.beside ? '' : `<button type="button" class="btn sm ghost" data-act="ed-remove">拿掉</button>`}</div></div>`;
+        cur = `<div class="kv"><div class="k"><b>${esc(e.name)}</b><small>作者 ${esc(e.author || '未知')}${e.version ? ` · ${esc(e.version)}` : ''} · 签名 <span class="mono">${esc(e.fingerprint)}</span> · ${e.beside ? '同目录加载' : '已导入'}</small></div>
+            <div class="v">${e.update ? `<button type="button" class="btn sm" data-act="ed-update">${icon('refresh', 13)}检查更新</button>` : ''}${e.beside ? '' : `<button type="button" class="btn sm ghost" data-act="ed-remove">移除</button>`}</div></div>`;
     } else {
-        cur = `<div class="kv"><div class="k"><b>现在是普通版</b><small>可以导入服主发的定制包（.lsedition）</small></div>
+        cur = `<div class="kv"><div class="k"><b>当前为标准版</b><small>可导入服务器或整合包专属定制包（.lsedition）</small></div>
             <div class="v"><button type="button" class="btn sm" data-act="ed-import">${icon('upload', 13)}导入定制包</button></div></div>`;
     }
-    return `<section class="panel" id="edPanel"><h2 class="ph">定制版</h2>${cur}
-        <div class="kv"><div class="k"><b>做一个自家专用启动器</b><small>不写代码，填表导出</small></div>
+    return `<section class="panel" id="edPanel"><h2 class="ph">专属定制版</h2>${cur}
+        <div class="kv"><div class="k"><b>制作专属启动器</b><small>面向服主与整合包作者，可视化配置并导出定制包</small></div>
             <div class="v"><button type="button" class="btn sm" data-act="ed-make">${icon('package', 13)}制作定制包</button></div></div></section>`;
 }
 
@@ -76,24 +76,24 @@ export function edMakerDrawer(c) {
     const m = d.m;
     const f = (id, label, val, ph = '', cls = '') => `<label class="field" for="${id}"><span>${label}</span><input id="${id}" type="text" class="${cls}" value="${esc(val || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
     const base = (p) => (p ? p.split(/[\\/]/).pop() : '');
-    const body = `<p class="note">签名指纹 <span class="mono">${esc(d.fp || '…')}</span>：以后更新定制包要用这台电脑上的同一把密钥</p>
-        ${f('emName', '启动器名字', m.name, '比如 星辰服启动器')}
-        <div class="field-row">${f('emAuthor', '作者', m.author, '比如 星辰服管理组')}${f('emVer', '版本', m.version, '1.0')}</div>
+    const body = `<p class="note">签名指纹 <span class="mono">${esc(d.fp || '…')}</span>（后续发布更新需使用同一签名密钥）</p>
+        ${f('emName', '启动器名称', m.name, '例如 星辰服启动器')}
+        <div class="field-row">${f('emAuthor', '作者', m.author, '例如 星辰服管理组')}${f('emVer', '版本号', m.version, '1.0')}</div>
         <div class="field"><span>主题色</span><div class="picks-row">${COLORS.map((col) => `<button type="button" class="swatch${m.color === col ? ' on' : ''}" style="--c:${col}" data-act="em-color" data-v="${col}" aria-label="${col}"></button>`).join('')}</div></div>
         <div class="field"><span>字体</span>${seg('em-font', [['sans', '默认黑体'], ['serif', '衬线体']], m.font)}</div>
-        <div class="field"><span>图标（PNG）</span><div class="inrow"><button type="button" class="btn sm" data-act="em-icon">${icon('image', 13)}${m.icon ? esc(base(m.icon)) : '选图标'}</button></div></div>
-        <div class="field"><span>整合包</span><div class="inrow"><button type="button" class="btn sm" data-act="em-pack">${icon('package', 13)}${m.packFile ? esc(base(m.packFile)) : '带上一个 .mrpack'}</button><input id="emModrinth" type="text" class="mono" value="${esc(m.modrinth || '')}" placeholder="或者填 Modrinth 上的整合包（slug）"></div></div>
-        <div class="field-row">${f('emPackName', '整合包装好后的实例名', m.packName, '比如 星辰服')}${f('emPackMc', '游戏版本 / 加载器（显示用）', m.packMc, '1.20.1 Fabric')}</div>
-        <div class="field-row">${f('emSrv', '服务器名字', m.srv, '星辰服')}${f('emAddr', '服务器地址', m.addr, 'play.example.com', 'mono')}</div>
+        <div class="field"><span>图标（PNG）</span><div class="inrow"><button type="button" class="btn sm" data-act="em-icon">${icon('image', 13)}${m.icon ? esc(base(m.icon)) : '选择图标'}</button></div></div>
+        <div class="field"><span>预装整合包</span><div class="inrow"><button type="button" class="btn sm" data-act="em-pack">${icon('package', 13)}${m.packFile ? esc(base(m.packFile)) : '选择 .mrpack 文件'}</button><input id="emModrinth" type="text" class="mono" value="${esc(m.modrinth || '')}" placeholder="或填写 Modrinth 项目 ID"></div></div>
+        <div class="field-row">${f('emPackName', '安装后的实例名称', m.packName, '例如 星辰服')}${f('emPackMc', '游戏版本与加载器（展示用）', m.packMc, '1.20.1 Fabric')}</div>
+        <div class="field-row">${f('emSrv', '服务器名称', m.srv, '星辰服')}${f('emAddr', '服务器地址', m.addr, 'play.example.com', 'mono')}</div>
         <label class="field" for="emNotice"><span>主页公告</span><textarea id="emNotice" rows="2">${esc(m.notice || '')}</textarea></label>
-        ${f('emUpdate', '更新地址（https，可以不填）', m.update, 'https://example.com/星辰服.lsedition', 'mono')}
-        <div class="field"><span>留下哪些功能</span>${FEATS.map(([k, t]) => `<label class="tick"><input type="checkbox" data-emfeat="${k}"${m.features[k] !== false ? ' checked' : ''}>${t}</label>`).join('')}</div>
-        <div class="field"><span>锁住、玩家改不了</span>${LOCKS.map(([k, t]) => `<label class="tick"><input type="checkbox" data-emlock="${k}"${(m.lock || []).includes(k) ? ' checked' : ''}>${t}</label>`).join('')}</div>
-        <div class="field"><span>启动画面（PNG，主页顶上和直接启动的小窗里显示）</span><div class="inrow"><button type="button" class="btn sm" data-act="em-splash">${icon('image', 13)}${m.splash ? esc(base(m.splash)) : '选一张图'}</button>${m.splash ? '<button type="button" class="btn sm ghost" data-act="em-splash-x">不要了</button>' : ''}</div></div>
-        <div class="field"><span>带上插件（.lsplugin，玩家打开就装好）</span><div class="inrow">${(m.plugins || []).map((p, k) => `<span class="chip">${esc(base(p))}<button type="button" class="x" data-act="em-plug-x" data-k="${k}" aria-label="去掉">${icon('x', 11)}</button></span>`).join('')}<button type="button" class="btn sm" data-act="em-plug">${icon('plug', 13)}加一个</button></div></div>
-        <label class="tick"><input type="checkbox" id="emMin"${m.minimal ? ' checked' : ''}>极简：打开就一个启动按钮（没有左栏、标签页和设置页）</label>
-        <div class="actions"><button type="button" class="btn pri" data-act="em-export">${icon('file')}导出定制包</button>${d.out ? `<button type="button" class="btn" data-act="em-try">${icon('play')}在这台电脑上试试</button>` : ''}</div>
-        ${d.out ? `<p class="note">导出到了 <span class="mono">${esc(d.out)}</span></p>` : ''}`;
+        ${f('emUpdate', '更新地址（HTTPS，选填）', m.update, 'https://example.com/edition.lsedition', 'mono')}
+        <div class="field"><span>启用功能</span>${FEATS.map(([k, t]) => `<label class="tick"><input type="checkbox" data-emfeat="${k}"${m.features[k] !== false ? ' checked' : ''}>${t}</label>`).join('')}</div>
+        <div class="field"><span>锁定配置项</span>${LOCKS.map(([k, t]) => `<label class="tick"><input type="checkbox" data-emlock="${k}"${(m.lock || []).includes(k) ? ' checked' : ''}>${t}</label>`).join('')}</div>
+        <div class="field"><span>启动画面（PNG，展示于主页顶部与快速启动窗口）</span><div class="inrow"><button type="button" class="btn sm" data-act="em-splash">${icon('image', 13)}${m.splash ? esc(base(m.splash)) : '选择图片'}</button>${m.splash ? '<button type="button" class="btn sm ghost" data-act="em-splash-x">清除</button>' : ''}</div></div>
+        <div class="field"><span>预装插件（.lsplugin）</span><div class="inrow">${(m.plugins || []).map((p, k) => `<span class="chip">${esc(base(p))}<button type="button" class="x" data-act="em-plug-x" data-k="${k}" aria-label="移除">${icon('x', 11)}</button></span>`).join('')}<button type="button" class="btn sm" data-act="em-plug">${icon('plug', 13)}添加插件</button></div></div>
+        <label class="tick"><input type="checkbox" id="emMin"${m.minimal ? ' checked' : ''}>极简模式（仅保留公告、服务器与启动按钮）</label>
+        <div class="actions"><button type="button" class="btn pri" data-act="em-export">${icon('file')}导出定制包</button>${d.out ? `<button type="button" class="btn" data-act="em-try">${icon('play')}本机预览</button>` : ''}</div>
+        ${d.out ? `<p class="note">已导出至 <span class="mono">${esc(d.out)}</span></p>` : ''}`;
     return `<section class="drawer wide" role="dialog" aria-label="制作定制包">
         <header class="dr-head"><h2>制作定制包</h2><span class="sp"></span><button type="button" class="iconbtn" data-act="dr-close" aria-label="关闭" title="关闭（Esc）">${icon('x')}</button></header>
         <div class="dr-body">${body}</div></section>`;
@@ -136,13 +136,13 @@ export function createEdition(api) {
                 try {
                     const e = await invoke('edition_import', { path: p });
                     await reload();
-                    toast(`换成了「${e.name}」（作者 ${e.author || '没写'}，签名指纹 ${e.fingerprint}）`, { ms: 7000 });
+                    toast(`已切换至「${e.name}」（作者：${e.author || '未知'}）`, { ms: 7000 });
                 } catch (e) {
                     toast(String(e), { ms: 7000 });
                 }
             },
             'ed-remove': async () => {
-                if (!(await ask('拿掉这个定制包，恢复成普通的 LeafStarter？实例和存档都不动。'))) return;
+                if (!(await ask('确定移除当前定制包并恢复标准版吗？现有实例与存档不会受影响。'))) return;
                 try {
                     await invoke('edition_remove');
                 } catch (e) {
@@ -154,7 +154,7 @@ export function createEdition(api) {
                 try {
                     const r = await invoke('edition_update');
                     if (r.updated) await reload();
-                    toast(r.updated ? '定制包更新了' : '已经是最新的');
+                    toast(r.updated ? '定制包已更新' : '当前已是最新版本');
                 } catch (e) {
                     toast(String(e), { ms: 7000 });
                 }
@@ -162,11 +162,11 @@ export function createEdition(api) {
             'ed-pack': async () => {
                 const e = R.edition;
                 const dir = api.defaultDir();
-                if (!dir) return toast('还没有能装的游戏目录，先在设置里加一个');
+                if (!dir) return toast('暂无可用游戏目录，请先在设置中添加');
                 try {
                     if (e.hasPack) await invoke('pack_install', { path: await invoke('edition_pack'), dir, name: e.pack.name });
                     else await invoke('pack_install_modrinth', { project: e.pack.modrinth, version: null, dir, name: e.pack.name });
-                    toast('开始装整合包，进度在「任务」页');
+                    toast('开始安装整合包，进度见「任务」页');
                 } catch (err) {
                     toast(String(err), { ms: 7000 });
                 }
@@ -251,7 +251,7 @@ export function createEdition(api) {
                 keep();
                 const x = d();
                 const m = x.m;
-                if (!m.name.trim()) return toast('起个名字');
+                if (!m.name.trim()) return toast('请填写启动器名称');
                 const out = await invoke('edition_pick', { kind: 'save' });
                 if (!out) return;
                 const [mc, loader] = (m.packMc || '').split(/\s+/);
@@ -264,7 +264,7 @@ export function createEdition(api) {
                     const r = await invoke('edition_build', { manifest, icon: m.icon || null, pack: m.packFile || null, out, splash: m.splash || null, plugins: m.plugins || [] });
                     x.out = r.path;
                     api.paintDrawer();
-                    toast(`导出好了（${Math.max(1, Math.round(r.size / 1024))} KB），签名指纹 ${r.fingerprint}`, { ms: 7000 });
+                    toast(`导出完成（${Math.max(1, Math.round(r.size / 1024))} KB），签名指纹 ${r.fingerprint}`, { ms: 7000 });
                 } catch (e) {
                     toast(String(e), { ms: 7000 });
                 }
@@ -276,7 +276,7 @@ export function createEdition(api) {
                     await invoke('edition_import', { path: x.out });
                     api.closeDrawer();
                     await reload();
-                    toast('换成了刚做的定制版。想恢复：设置 → 定制版 → 拿掉');
+                    toast('已切换至当前定制版，可在「设置 → 专属定制版」中随时恢复');
                 } catch (e) {
                     toast(String(e));
                 }

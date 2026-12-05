@@ -17,7 +17,7 @@ export function railHTML(c) {
     const groups = c.DIRS
         .map((d) => ({ d, list: pool(c).filter((i) => i.dir === d.id && (!q || match(i, q))) }))
         .filter((g) => g.list.length);
-    if (!groups.length) return `<p class="rail-empty">没有叫「${esc(c.S.filter)}」的实例。按 <kbd>Esc</kbd> 清空。</p>`;
+    if (!groups.length) return `<p class="rail-empty">未找到「${esc(c.S.filter)}」，按 <kbd>Esc</kbd> 清空筛选。</p>`;
     // 选中的高亮是单独一层，换实例时它滑过去，列表项本身不动
     return '<i class="rail-sel" id="railSel" aria-hidden="true"></i>' + groups
         .map(({ d, list }) => `<div class="group" title="${esc(d.path)}"><span>${esc(d.name)}</span><span>${list.length}</span></div>` + list.map((i) => itemHTML(i, c)).join(''))
@@ -37,9 +37,9 @@ export function railStatus(i, c) {
     const r = c.RUN.get(i.id);
     if (i.installing) return `<span class="ring" style="--p:${i.installing.pct}" title="安装中 ${i.installing.pct}%"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8"/></svg></span>`;
     if (r?.phase === 'running') return '<i class="dot run" title="运行中"></i>';
-    if (r?.phase === 'crashed') return '<i class="dot bad" title="崩溃了"></i>';
+    if (r?.phase === 'crashed') return '<i class="dot bad" title="已崩溃"></i>';
     if (r) return '<i class="dot busy" title="正在启动"></i>';
-    if (i.sync.on) return `<span class="syncmark" title="已开手机电脑同步">${icon('smartphone', 13)}</span>`;
+    if (i.sync.on) return `<span class="syncmark" title="已开启设备同步">${icon('smartphone', 13)}</span>`;
     return '';
 }
 
@@ -59,27 +59,27 @@ export function launchKey(c) {
 
 export function launchVals(c) {
     const i = c.inst;
-    if (!i) return { lbl: '新建实例', sub: '还没有可以启动的实例' };
+    if (!i) return { lbl: '新建实例', sub: '暂无可用实例' };
     if (i.installing) return { lbl: `安装中 ${i.installing.pct}%`, sub: i.installing.stage, p: i.installing.pct };
     const r = c.RUN.get(i.id);
     const a = c.account(i);
     if (c.real) {
-        if (!r) return { lbl: '启动', sub: a.none ? '先添加一个账户' : `${i.name} · ${a.name}` };
+        if (!r) return { lbl: '启动', sub: a.none ? '请先添加账户' : `${i.name} · ${a.name}` };
         switch (r.phase) {
-            case 'account': return { lbl: '检查账户', sub: r.detail || a.name, p: 4 };
-            case 'files': return { lbl: `检查文件 ${r.pct || 0}%`, sub: r.detail || '', p: 6 + Math.round((r.pct || 0) * 0.74) };
+            case 'account': return { lbl: '验证账户', sub: r.detail || a.name, p: 4 };
+            case 'files': return { lbl: `校验文件 ${r.pct || 0}%`, sub: r.detail || '', p: 6 + Math.round((r.pct || 0) * 0.74) };
             case 'java': return { lbl: r.java ? `启动 Java ${r.java}` : '准备 Java', sub: r.detail || i.name, p: 84 };
-            case 'window': return { lbl: '等游戏窗口', sub: i.name, p: 95 };
+            case 'window': return { lbl: '等待游戏窗口', sub: i.name, p: 95 };
         }
     }
     if (!r) return { lbl: '启动', sub: `${i.name} · ${a.name}` };
     switch (r.phase) {
-        case 'account': return { lbl: '检查账户', sub: a.id === 'msa' ? '微软登录还有效' : '离线账户', p: 6 };
-        case 'files': return { lbl: `检查文件 ${r.pct}%`, sub: r.missing ? `补上缺的 ${r.missing} 个文件` : '文件都在', p: 6 + Math.round(r.pct * 0.74) };
+        case 'account': return { lbl: '验证账户', sub: a.id === 'msa' ? '微软账户有效' : '离线账户', p: 6 };
+        case 'files': return { lbl: `校验文件 ${r.pct}%`, sub: r.missing ? `正在补全 ${r.missing} 个文件` : '文件完整', p: 6 + Math.round(r.pct * 0.74) };
         case 'java': return { lbl: `启动 Java ${r.java}`, sub: i.name, p: 84 };
-        case 'window': return { lbl: '等游戏窗口', sub: r.opts?.v ? `进去后直接到「${r.opts.v}」` : i.name, p: 95 };
-        case 'running': return { lbl: '运行中', sub: `${clock(Math.floor((Date.now() - r.started) / 1000))} · 点这里看日志` };
-        case 'crashed': return { lbl: '崩溃了', sub: '点这里看原因和修复' };
+        case 'window': return { lbl: '等待游戏窗口', sub: r.opts?.v ? `启动后自动进入「${r.opts.v}」` : i.name, p: 95 };
+        case 'running': return { lbl: '运行中', sub: `${clock(Math.floor((Date.now() - r.started) / 1000))} · 点击查看日志` };
+        case 'crashed': return { lbl: '游戏崩溃', sub: '点击查看原因与修复方案' };
     }
     return { lbl: '', sub: '' };
 }

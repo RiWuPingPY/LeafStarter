@@ -68,18 +68,18 @@ export function modLinks(m) {
 export function renderers(loader) {
     if (loader === 'Fabric' || loader === 'Quilt') {
         return [
-            { name: 'Sodium', ver: '0.5.11', why: '重写渲染，帧数明显更高', base: true },
-            { name: 'Iris Shaders', ver: '1.7.6', why: '想开光影就加它，配 Sodium 用' },
-            { name: 'Nvidium', ver: '0.2.9', why: 'NVIDIA 16 系以后的显卡可选，视距拉远也不掉帧', gpu: 'nvidia' },
-            { name: 'Distant Horizons', ver: '2.2.1', why: '远处用低精度地形补上，能看到很远' },
-            { name: 'VulkanMod', ver: '0.4.9', why: '换成 Vulkan 渲染。实验性，和 Sodium、Iris 不能一起装', exp: true, conflicts: ['Sodium', 'Iris Shaders', 'Nvidium'] },
+            { name: 'Sodium', ver: '0.5.11', why: '重写游戏渲染引擎，显著提升帧率', base: true },
+            { name: 'Iris Shaders', ver: '1.7.6', why: '支持加载光影包，配合 Sodium 使用' },
+            { name: 'Nvidium', ver: '0.2.9', why: '适用于 NVIDIA GTX 16 系及以上显卡，大幅提升大视距帧率', gpu: 'nvidia' },
+            { name: 'Distant Horizons', ver: '2.2.1', why: '远景采用低精度 LOD 地形，显著扩展视野距离' },
+            { name: 'VulkanMod', ver: '0.4.9', why: '切换为 Vulkan 渲染后端（实验性，与 Sodium、Iris 不兼容）', exp: true, conflicts: ['Sodium', 'Iris Shaders', 'Nvidium'] },
         ];
     }
     if (loader === 'Forge' || loader === 'NeoForge') {
         return [
-            { name: 'Embeddium', ver: '0.3.31', why: 'Sodium 在 Forge 上的移植，帧数明显更高', base: true },
-            { name: 'Oculus', ver: '1.7.0', why: '想开光影就加它，配 Embeddium 用' },
-            { name: 'Distant Horizons', ver: '2.2.1', why: '远处用低精度地形补上，能看到很远' },
+            { name: 'Embeddium', ver: '0.3.31', why: 'Sodium 的 Forge 移植版，显著提升帧率', base: true },
+            { name: 'Oculus', ver: '1.7.0', why: '支持加载光影包，配合 Embeddium 使用' },
+            { name: 'Distant Horizons', ver: '2.2.1', why: '远景采用低精度 LOD 地形，显著扩展视野距离' },
         ];
     }
     return [];
@@ -148,9 +148,9 @@ export const INSTANCES = [
         sync: { on: false, state: 'ok', at: 0, device: 'Zalith Launcher 2 · 小米 14' },
         perf: false, cfg: { java: 'j8' }, crashDemo: true,
         diag: {
-            title: '游戏崩溃了：Java 版本不对',
-            detail: '这个整合包需要 Java 17，可实例设置里指定了 Java 8（从 PCL 导入时带过来的）。',
-            fix: '改回自动选择（Java 17）并重新启动',
+            title: '游戏崩溃：Java 版本不兼容',
+            detail: '该整合包需要 Java 17，当前实例配置为 Java 8（导入自 PCL 设置）。',
+            fix: '切换为自动选择（Java 17）并重新启动',
         },
         mods: [
             mod('Create', '0.5.1.j', 'CurseForge'),
@@ -179,7 +179,7 @@ export const INSTANCES = [
         perf: false, cfg: {},
         mods: [],
         worlds: [{ id: 'w5', name: '新的世界', mode: '生存', diff: '普通', last: now - 9 * DAY, size: '54 MB', history: [] }],
-        servers: [{ id: 'v3', name: 'LeafHub 服务器', addr: 'mc.pingyi.me', motd: '生存服 · 1.20.1（版本不同进不去）', players: '7/50', ping: 41 }],
+        servers: [{ id: 'v3', name: 'LeafHub 服务器', addr: 'mc.pingyi.me', motd: '生存服 · 1.20.1（版本不匹配）', players: '7/50', ping: 41 }],
         shots: shots(2, now - 9 * DAY),
     },
     {
