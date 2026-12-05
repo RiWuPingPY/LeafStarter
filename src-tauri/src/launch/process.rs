@@ -24,10 +24,21 @@ fn argfile_text(args: &[String]) -> String {
 }
 
 pub async fn run(java: &Path, args: &[String], java_major: u32, game_dir: &Path, scratch: &Path, kill: oneshot::Receiver<()>, on_line: Arc<dyn Fn(String) + Send + Sync>) -> Result<Exit> {
-    run_tuned(java, args, java_major, game_dir, scratch, kill, on_line, (false, false)).await
+    run_tuned(java, args, java_major, game_dir, scratch, kill, on_line, Tune::default()).await
 }
 
-/// 同 `run`，起来后按实例设置调进程：(优先级高于正常, 后台不降速)
+/// 游戏起来以后按实例设置做的事
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Tune {
+    /// 进程优先级高于正常
+    pub priority: bool,
+    /// 切到后台不降速
+    pub no_throttle: bool,
+    /// 无边框全屏：窗口出来后去掉边框铺满屏幕
+    pub borderless: bool,
+}
+
+/// 同 `run`，起来后按实例设置调进程
 #[allow(clippy::too_many_arguments)]
 pub async fn run_tuned(
     java: &Path,
@@ -37,7 +48,7 @@ pub async fn run_tuned(
     scratch: &Path,
     kill: oneshot::Receiver<()>,
     on_line: Arc<dyn Fn(String) + Send + Sync>,
-    tune: (bool, bool),
+    tune: Tune,
 ) -> Result<Exit> {
     let mut cmd = tokio::process::Command::new(java);
     let total: usize = args.iter().map(|a| a.len() + 3).sum();
@@ -57,13 +68,13 @@ pub async fn run_tuned(
     }
     let mut child = cmd.spawn().with_context(|| format!("Java 没能启动：{}", java.display()))?;
     #[cfg(windows)]
-    if tune.0 || tune.1 {
+    if tune.priority || tune.no_throttle {
         if let Some(h) = child.raw_handle() {
-            crate::base::gpu::tune(h, tune.0, tune.1);
+            crate::base::gpu::tune(h, tune.priority, tune.no_throttle);
         }
     }
-    #[cfg(not(windows))]
-    let _ = tune;
+    // 游戏退出、这个值被丢掉时就不再盯窗口
+    let _borderless = if tune.borderless { child.id().map(super::window::Borderless::watch) } else { None };
     #[cfg(windows)]
     let job = child.raw_handle().and_then(crate::base::gpu::Job::adopt);
     let out = child.stdout.take().map(|s| tokio::spawn(pump(s, on_line.clone())));

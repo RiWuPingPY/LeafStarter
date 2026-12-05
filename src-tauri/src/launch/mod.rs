@@ -10,6 +10,7 @@ pub mod natives;
 pub mod process;
 pub mod resolve;
 pub mod unixsock;
+pub mod window;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,9 @@ pub struct Options {
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub fullscreen: bool,
+    /// 无边框全屏：按窗口模式启动，窗口出来后去掉边框铺满屏幕。不切显示模式，
+    /// 开游戏、切到桌面再切回来都不会黑屏（独占全屏在开了 HDR 的显示器上每次都要黑几秒）
+    pub borderless: bool,
     /// 用户自己在实例设置里填的 JVM 参数（只能用户本人填，整合包和同步都带不进来）
     pub jvm_args: String,
     /// 指定 Java 可执行文件；空的就自动挑
@@ -55,8 +59,7 @@ pub struct Prepared {
     pub args: Vec<String>,
     pub game_dir: PathBuf,
     pub natives_dir: PathBuf,
-    /// (优先级高于正常, 后台不降速)
-    pub tune: (bool, bool),
+    pub tune: process::Tune,
 }
 
 /// 进度：(阶段, 百分比, 说明)
@@ -149,6 +152,9 @@ pub async fn prepare(net: &Arc<Net>, data_dir: &Path, root: &Path, name: &str, a
         skip_onboarding(&game_dir);
     }
     default_lang(&game_dir, &r.json, system_lang());
+    if opts.borderless {
+        windowed_options(&game_dir);
+    }
     let mut args = build_args(&r, root, name, &game_dir, &game_assets, &natives_dir, auth, opts, java_major)?;
     args.splice(0..0, agent);
     if java_major >= 16 {
@@ -156,7 +162,8 @@ pub async fn prepare(net: &Arc<Net>, data_dir: &Path, root: &Path, name: &str, a
             args.insert(0, a);
         }
     }
-    Ok(Prepared { java: java_path, java_major, args, game_dir, natives_dir, tune: (opts.priority_high, opts.no_throttle) })
+    let tune = process::Tune { priority: opts.priority_high, no_throttle: opts.no_throttle, borderless: opts.borderless };
+    Ok(Prepared { java: java_path, java_major, args, game_dir, natives_dir, tune })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -165,7 +172,9 @@ fn build_args(r: &resolve::Resolved, root: &Path, name: &str, game_dir: &Path, g
     let main = json.get("mainClass").and_then(|m| m.as_str()).context("版本文件里没有 mainClass，这个版本装得不完整")?;
     let width = opts.width.unwrap_or(854);
     let height = opts.height.unwrap_or(480);
-    let custom_res = !opts.fullscreen && (opts.width.is_some() || opts.height.is_some());
+    // 无边框全屏用默认大小起窗口，出来后再铺满
+    let fullscreen = opts.fullscreen && !opts.borderless;
+    let custom_res = !fullscreen && !opts.borderless && (opts.width.is_some() || opts.height.is_some());
     let f = args::Features { custom_resolution: custom_res };
     let libs = root.join("libraries");
     let sep = if cfg!(windows) { ";" } else { ":" };
@@ -244,7 +253,7 @@ fn build_args(r: &resolve::Resolved, root: &Path, name: &str, game_dir: &Path, g
         }
     }
     out.extend(args::collect(game, f).iter().map(|a| args::fill(a, &vars)));
-    if opts.fullscreen {
+    if fullscreen {
         out.push("--fullscreen".into());
     }
     if let Some(j) = opts.join.as_deref().map(str::trim).filter(|j| !j.is_empty()) {
@@ -267,15 +276,40 @@ fn skip_onboarding(game_dir: &Path) {
     if opt.exists() {
         return fix(&opt);
     }
-    let templates = [game_dir.join("config/yosbr/options.txt"), game_dir.join("config/defaultoptions/options.txt"), game_dir.join("defaultconfigs/options.txt")];
     let mut has_template = false;
-    for t in templates.iter().filter(|t| t.exists()) {
+    for t in option_templates(game_dir).iter().filter(|t| t.exists()) {
         has_template = true;
         fix(t);
     }
     if !has_template {
         let _ = std::fs::write(&opt, "onboardAccessibility:false
 ");
+    }
+}
+
+/// 「默认选项」类 Mod（YOSBR、Default Options、Forge 的 defaultconfigs）放 options.txt 模板的地方：
+/// 新实例第一次启动时游戏照着它生成 options.txt
+fn option_templates(game_dir: &Path) -> [PathBuf; 3] {
+    [game_dir.join("config/yosbr/options.txt"), game_dir.join("config/defaultoptions/options.txt"), game_dir.join("defaultconfigs/options.txt")]
+}
+
+/// 无边框全屏：游戏自己的设置是全屏（游戏里按过 F11，或者别的启动器的「全屏」写进去的）就改回窗口，
+/// 不然游戏一打开又进独占全屏。只改 fullscreen 这一行；options.txt 还没有时改模板
+fn windowed_options(game_dir: &Path) {
+    let fix = |p: &Path| {
+        let Ok(t) = std::fs::read_to_string(p) else { return };
+        if !t.lines().any(|l| l.trim_end() == "fullscreen:true") {
+            return;
+        }
+        let out: String = t.split_inclusive('\n').map(|l| if l.trim_end() == "fullscreen:true" { l.replacen("true", "false", 1) } else { l.to_string() }).collect();
+        let _ = std::fs::write(p, out);
+    };
+    let opt = game_dir.join("options.txt");
+    if opt.exists() {
+        return fix(&opt);
+    }
+    for t in option_templates(game_dir).iter().filter(|t| t.exists()) {
+        fix(t);
     }
 }
 
@@ -307,9 +341,8 @@ fn default_lang(game_dir: &Path, json: &serde_json::Value, code: Option<String>)
     if opt.exists() {
         return add(&opt, false);
     }
-    let templates = [game_dir.join("config/yosbr/options.txt"), game_dir.join("config/defaultoptions/options.txt"), game_dir.join("defaultconfigs/options.txt")];
     let mut has_template = false;
-    for t in templates.iter().filter(|t| t.exists()) {
+    for t in option_templates(game_dir).iter().filter(|t| t.exists()) {
         has_template = true;
         add(t, false);
     }
@@ -441,6 +474,25 @@ mod tests {
         // 英文系统：什么都不写
         let _ = std::fs::remove_file(d.join("options.txt"));
         default_lang(&d, &new, Some("en_us".into()));
+        assert!(!d.join("options.txt").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn borderless_turns_off_exclusive_fullscreen() {
+        let d = std::env::temp_dir().join(format!("ls-borderless-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        // 只改 fullscreen 这一行，别的行和 Windows 换行都原样留着
+        std::fs::write(d.join("options.txt"), "version:4671\r\nfullscreen:true\r\nfullscreenResolution:3840x2160@160:24\r\nlang:zh_cn\r\n").unwrap();
+        windowed_options(&d);
+        assert_eq!(std::fs::read_to_string(d.join("options.txt")).unwrap(), "version:4671\r\nfullscreen:false\r\nfullscreenResolution:3840x2160@160:24\r\nlang:zh_cn\r\n");
+        // 没有 options.txt、有模板：改模板
+        std::fs::remove_file(d.join("options.txt")).unwrap();
+        std::fs::create_dir_all(d.join("config/yosbr")).unwrap();
+        std::fs::write(d.join("config/yosbr/options.txt"), "fullscreen:true").unwrap();
+        windowed_options(&d);
+        assert_eq!(std::fs::read_to_string(d.join("config/yosbr/options.txt")).unwrap(), "fullscreen:false");
         assert!(!d.join("options.txt").exists());
         let _ = std::fs::remove_dir_all(&d);
     }

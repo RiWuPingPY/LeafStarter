@@ -433,7 +433,9 @@ function memCtl(info, cur) {
         <b class="mono" id="memVal">${gbOf(v)}</b>
         <button type="button" class="btn sm${cur ? '' : ' on'}" data-act="mem-auto" aria-pressed="${!cur}">自动</button></div>`;
 }
-const WIN = [['', '默认（854 × 480）'], ['1280x720', '1280 × 720'], ['1600x900', '1600 × 900'], ['1920x1080', '1920 × 1080'], ['full', '全屏']];
+const WIN = [['', '默认（854 × 480）'], ['1280x720', '1280 × 720'], ['1600x900', '1600 × 900'], ['1920x1080', '1920 × 1080'], ['borderless', '无边框全屏'], ['full', '独占全屏']];
+// 两种全屏的区别：独占全屏进出都要切显示模式，开了 HDR 的显示器每次黑几秒
+export const winHint = (v) => (v === 'borderless' ? '铺满屏幕，切换窗口不黑屏' : v === 'full' ? '切换窗口时会黑屏几秒，开了 HDR 更明显' : '');
 
 export function realConfig(c) {
     const i = c.inst;
@@ -442,14 +444,14 @@ export function realConfig(c) {
     const g = i.cfgReal || {};
     const info = c.R.info || {};
     const total = info.totalMemoryMb || 0;
-    const win = g.fullscreen ? 'full' : g.width ? `${g.width}x${g.height}` : '';
+    const win = g.borderless ? 'borderless' : g.fullscreen ? 'full' : g.width ? `${g.width}x${g.height}` : '';
     const opt = (v, t, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
     const row = (label, hint, ctl) => `<div class="kv"><div class="k"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</div><div class="v">${ctl}</div></div>`;
     return `<p class="note">以下配置仅对当前实例生效</p>
     <section class="panel">
         ${row('内存', `本机 ${Math.round(total / 1024)} GB`, memCtl(info, g.memoryMb))}
         ${row('Java', `建议 Java ${i.javaNeed}`, `<select data-rcfg="java">${opt('', '自动', g.javaPath || '')}${c.JAVAS.map((j) => opt(j.path, j.label, g.javaPath || '')).join('')}${g.javaPath && !c.JAVAS.some((j) => j.path === g.javaPath) ? opt(g.javaPath, g.javaPath, g.javaPath) : ''}</select>`)}
-        ${row('窗口大小', '', `<select data-rcfg="window">${WIN.map(([v, t]) => opt(v, t, win)).join('')}</select>`)}
+        <div class="kv"><div class="k"><b>窗口</b><small id="winHint">${winHint(win)}</small></div><div class="v"><select data-rcfg="window">${WIN.map(([v, t]) => opt(v, t, win)).join('')}</select></div></div>
         ${row('JVM 参数', '', `<input type="text" class="wide mono" data-rcfg="jvm" value="${esc(g.jvmArgs || '')}" placeholder="例如 -XX:+UseZGC" autocomplete="off">`)}
     </section>
     ${perfPanel(c)}

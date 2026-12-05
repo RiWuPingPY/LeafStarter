@@ -30,7 +30,7 @@ import { skinView } from './views/skin.js';
 import { i18nDrawer, tmplDrawer, worldDrawer } from './views/tools.js';
 import * as real from './real.js';
 import { REAL } from './real.js';
-import { realDlRows, realAcctPop, realMsaDrawer, realOffDrawer, realYggDrawer, modLinksPop, worldHistPop, lanCodePop, realLanDrawer, realResDrawer, resTarget, gbOf } from './views/real.js';
+import { realDlRows, realAcctPop, realMsaDrawer, realOffDrawer, realYggDrawer, modLinksPop, worldHistPop, lanCodePop, realLanDrawer, realResDrawer, resTarget, gbOf, winHint } from './views/real.js';
 
 // 在 LeafStarter 里运行时，先把后端的真数据（游戏目录、版本、Java、任务）装进来，再画第一屏。
 // 浏览器里直接打开（线上原型）时 REAL 是 false，界面照旧用 data.js 的示例数据
@@ -1735,9 +1735,12 @@ async function saveCfg(t) {
     else if (t.dataset.rcfg === 'throttle') g.noThrottle = t.checked;
     else if (t.dataset.rcfg === 'window') {
         g.fullscreen = v === 'full';
-        const [w, h] = v && v !== 'full' ? v.split('x').map(Number) : [null, null];
+        g.borderless = v === 'borderless';
+        const [w, h] = /^\d+x\d+$/.test(v) ? v.split('x').map(Number) : [null, null];
         g.width = w;
         g.height = h;
+        const hint = $('#winHint');
+        if (hint) hint.textContent = winHint(v);
     }
     try {
         await real.invoke('set_instance_config', { dir: i.dir, name: i.name, cfg: g });
