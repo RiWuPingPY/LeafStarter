@@ -1,5 +1,6 @@
 node_modules/
 src-tauri/target/
+installer/target/
 src-tauri/gen/schemas/
 dist/
 .wrangler/

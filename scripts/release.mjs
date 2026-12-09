@@ -7,7 +7,7 @@
 //   LS_UPDATE_KEY    更新私钥文件（leafstarter --cli update-key-new 生成的）。没有就不出更新信息，老版本也就收不到这次更新
 //   LS_SIGN_*        代码签名证书，见 scripts/sign.mjs。没有就不签
 // 产物在 <LS_BUILD_DIR>/dist/<版本>/：
-//   LeafStarter_<版本>_x64-setup.exe          安装版（开始菜单、leafstarter:// 邀请链接、自动更新）
+//   LeafStarter_<版本>_x64-setup.exe          安装版：自己的无边框安装程序（installer/，见 scripts/setup.mjs），开始菜单、leafstarter:// 邀请链接、自动更新
 //   LeafStarter_<版本>_x64_portable.exe       便携版 · 精简：一个 exe，数据放旁边的 data/
 //   LeafStarter_<版本>_x64_portable_full.zip  便携版 · 全功能：解开就能用，带许可文件
 //   LeafStarter_<版本>_x64.exe                自动更新下的就是它（和便携版是同一个程序，只是名字不带 portable）
@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSetup } from './setup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -53,19 +54,17 @@ try {
     console.log('cargo-about 没装或者没跑成，用仓库里现有的许可清单（cargo install cargo-about --locked --features cli）');
 }
 
-// ---------- 编译和打包（签名经 signCommand 在打包时做） ----------
-if (!has('skip-build')) {
-    const overlay = join(build, 'release-config.json');
-    mkdirSync(build, { recursive: true });
-    const signing = ['LS_SIGN_THUMBPRINT', 'LS_SIGN_PFX', 'LS_SIGN_AZURE_DLIB'].some((k) => process.env[k]);
-    const cfg = { bundle: { windows: { signCommand: signing ? { cmd: 'node', args: [join(root, 'scripts', 'sign.mjs'), '%1'] } : null } } };
-    writeFileSync(overlay, JSON.stringify(cfg));
-    if (!signing) console.log('没配代码签名证书：这次的程序不签名（杀毒软件可能误报）');
-    run('npx', ['tauri', 'build', '--config', overlay], { env: { ...process.env, CARGO_TARGET_DIR: target } });
-}
+// ---------- 编译（不用 Tauri 的 NSIS 打包，安装程序是自己的，下面单独编） ----------
+const signing = ['LS_SIGN_THUMBPRINT', 'LS_SIGN_PFX', 'LS_SIGN_AZURE_DLIB'].some((k) => process.env[k]);
+const sign = (f) => signing && run('node', [join(root, 'scripts', 'sign.mjs'), f]);
+if (!signing) console.log('没配代码签名证书：这次的程序不签名（杀毒软件可能误报）');
 const exe = join(target, 'release', 'leafstarter.exe');
-const setup = join(target, 'release', 'bundle', 'nsis', `LeafStarter_${version}_x64-setup.exe`);
-for (const f of [exe, setup]) if (!existsSync(f)) throw new Error(`没找到 ${f}`);
+if (!has('skip-build')) {
+    mkdirSync(build, { recursive: true });
+    run('npx', ['tauri', 'build', '--no-bundle'], { env: { ...process.env, CARGO_TARGET_DIR: target } });
+    sign(exe);
+}
+if (!existsSync(exe)) throw new Error(`没找到 ${exe}`);
 
 // ---------- 产物 ----------
 rmSync(dist, { recursive: true, force: true });
@@ -76,7 +75,8 @@ const name = {
     portableFull: `LeafStarter_${version}_x64_portable_full.zip`,
     update: `LeafStarter_${version}_x64.exe`,
 };
-copyFileSync(setup, join(dist, name.setup));
+// 安装程序：卸载程序 + 启动器 + 许可文件压在里面
+buildSetup({ exe, out: join(dist, name.setup), version, build, sign });
 copyFileSync(exe, join(dist, name.portable));
 copyFileSync(exe, join(dist, name.update));
 
