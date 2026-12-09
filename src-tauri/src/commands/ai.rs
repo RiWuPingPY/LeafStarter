@@ -106,13 +106,21 @@ pub async fn ai_set(app: AppHandle, patch: Value) -> CmdResult<Value> {
         s.ai.mcp
     };
     st.save();
-    set_mcp(&app, mcp_on).await.map_err(err)?;
+    // 官方停用了外部 AI 接入时，只在用户这次就是要打开它的时候报错，改别的设置不打扰
+    if let Err(e) = set_mcp(&app, mcp_on).await {
+        if patch.get("mcp").is_some() {
+            return Err(err(e));
+        }
+    }
     Ok(view(&st))
 }
 
 pub async fn set_mcp(app: &AppHandle, on: bool) -> anyhow::Result<()> {
     let st = app.state::<AppState>();
     let running = st.mcp_server.lock().unwrap().is_some();
+    if on {
+        crate::notice::gate("mcp")?;
+    }
     if on && !running {
         let srv = agent::mcp::start(app.clone()).await?;
         *st.mcp_server.lock().unwrap() = Some(srv);
@@ -127,6 +135,7 @@ pub fn agent_send(app: AppHandle, session: String, text: String) -> CmdResult<()
     if text.trim().is_empty() {
         return Err("说点什么".into());
     }
+    crate::notice::gate("ai").map_err(err)?;
     tauri::async_runtime::spawn(async move {
         let _ = agent::send(app, session, text).await;
     });

@@ -111,7 +111,7 @@ pub fn sig_msg(version: &str, platform: &str, size: u64, sha256: &str) -> Vec<u8
     format!("LeafStarter update\n{version}\n{platform}\n{size}\n{}", sha256.to_lowercase()).into_bytes()
 }
 
-fn keys() -> Vec<Vec<u8>> {
+pub(crate) fn keys() -> Vec<Vec<u8>> {
     let mut k: Vec<Vec<u8>> = UPDATE_KEYS.iter().filter_map(|k| sign::unb64(k)).collect();
     if cfg!(debug_assertions) {
         if let Some(x) = std::env::var("LEAFSTARTER_DEV_UPDATE_KEY").ok().and_then(|k| sign::unb64(&k)) {
@@ -279,7 +279,7 @@ fn fix_uninstall_version() {
     }
 }
 
-fn base_url() -> String {
+pub(crate) fn base_url() -> String {
     if cfg!(debug_assertions) {
         if let Ok(u) = std::env::var("LEAFSTARTER_UPDATE_URL") {
             return u.trim_end_matches('/').to_string();

@@ -103,6 +103,7 @@ fn nodes(state: &AppState) -> Vec<String> {
 
 /// 主人开一个 P2P 房间（第一次用要先下 EasyTier）
 async fn open_room(state: &AppState, key: &str, port: u16) -> anyhow::Result<mp::easytier::Room> {
+    crate::notice::gate("p2p")?;
     let exe = mp::easytier::ensure(&state.net, &state.data_dir, &std::sync::Arc::new(Default::default())).await?;
     let room = mp::easytier::new_room(port, &nodes(state));
     mp::easytier::host(&exe, &state.data_dir, key, &room)?;
@@ -116,6 +117,7 @@ async fn open_room(state: &AppState, key: &str, port: u16) -> anyhow::Result<mp:
 /// 朋友这边：起 EasyTier、把本机一个端口转到主人的游戏，等通了返回「127.0.0.1:端口」
 #[tauri::command]
 pub async fn mp_p2p_join(state: State<'_, AppState>, code: String) -> CmdResult<Value> {
+    crate::notice::gate("p2p").map_err(err)?;
     let inv = mp::decode(&code).map_err(err)?;
     let room = inv.et.ok_or("这个邀请码没有开 P2P")?;
     let exe = mp::easytier::ensure(&state.net, &state.data_dir, &std::sync::Arc::new(Default::default())).await.map_err(err)?;

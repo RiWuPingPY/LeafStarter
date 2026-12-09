@@ -16,13 +16,13 @@ fn dd(st: &AppState) -> PathBuf {
 #[tauri::command]
 pub fn plugin_list(state: State<'_, AppState>) -> Value {
     let st = host::load_state(&dd(&state));
-    let contrib = host::contributions(&dd(&state), state.safe_mode);
+    let contrib = host::contributions(&dd(&state), state.plugins_off());
     // 插件提供的镜像源接进下载源（界面每次插件有变化都会重新来要这份列表）
     state.net.set_plugin_mirrors(contrib["mirrors"].as_array().map(Vec::as_slice).unwrap_or(&[]));
     crate::agent::tools::set_plugin_tools(contrib["scripts"].as_array().map(Vec::as_slice).unwrap_or(&[]));
     json!({
-        "plugins": host::list(&dd(&state), state.safe_mode),
-        "safe": state.safe_mode, "dev": st.dev, "devDir": st.dev_dir,
+        "plugins": host::list(&dd(&state), state.plugins_off()),
+        "safe": state.plugins_off(), "offReason": crate::notice::off("plugins"), "dev": st.dev, "devDir": st.dev_dir,
         "contrib": contrib,
     })
 }
@@ -77,6 +77,9 @@ pub fn plugin_enable(state: State<'_, AppState>, id: String, on: bool) -> CmdRes
         if on && s.revoked.contains_key(&id) {
             anyhow::bail!("这个插件被吊销了，不能再开");
         }
+        if let Some(why) = crate::notice::plugin_blocked(&id).filter(|_| on) {
+            anyhow::bail!("这个插件已被官方停用：{why}");
+        }
         let r = s.plugins.get_mut(&id).ok_or_else(|| anyhow::anyhow!("没有这个插件"))?;
         r.enabled = on;
         Ok(())
@@ -93,6 +96,7 @@ pub async fn plugin_remove(state: State<'_, AppState>, id: String) -> CmdResult<
 /// 插件市场的索引（同时按吊销名单停用）
 #[tauri::command]
 pub async fn plugin_index(state: State<'_, AppState>) -> CmdResult<Value> {
+    crate::notice::gate("market").map_err(err)?;
     let url = std::env::var("LEAFSTARTER_PLUGIN_INDEX").unwrap_or_else(|_| host::INDEX_URL.to_string());
     host::fetch_index(&dd(&state), &url).await.map_err(err)
 }
@@ -113,6 +117,7 @@ pub struct MarketEntry {
 
 #[tauri::command]
 pub async fn plugin_market_install(state: State<'_, AppState>, entry: MarketEntry, granted: Vec<String>) -> CmdResult<Value> {
+    crate::notice::gate("market").map_err(err)?;
     let p = host::download(&dd(&state), &entry.url, &entry.sha256).await.map_err(err)?;
     // 档位按官方根密钥的签名重新判一次：界面传上来的不算数
     let tier = host::market_tier(&json!({ "id": entry.id, "version": entry.version, "sha256": entry.sha256, "tier": entry.tier, "sig": entry.sig }));
@@ -150,7 +155,7 @@ pub fn plugin_file(state: State<'_, AppState>, id: String, name: String) -> CmdR
 }
 
 fn perms_of(st: &AppState, id: &str) -> CmdResult<Vec<String>> {
-    host::enabled(&dd(st), st.safe_mode).into_iter().find(|(m, _, _)| m.id == id).map(|(m, _, _)| m.permissions).ok_or_else(|| "这个插件没开着".to_string())
+    host::enabled(&dd(st), st.plugins_off()).into_iter().find(|(m, _, _)| m.id == id).map(|(m, _, _)| m.permissions).ok_or_else(|| "这个插件没开着".to_string())
 }
 
 /// 脚本插件联网：只能 GET 它在权限里写了的域名
@@ -223,7 +228,7 @@ pub async fn plugin_native(state: State<'_, AppState>, id: String, method: Strin
     if !perms_of(&state, &id)?.iter().any(|p| p == "native") {
         return Err("插件没申请 native 权限".into());
     }
-    state.native.call(&dd(&state), state.safe_mode, &id, &method, params).await.map_err(err)
+    state.native.call(&dd(&state), state.plugins_off(), &id, &method, params).await.map_err(err)
 }
 
 /// 插件页面交回 AI 工具的结果

@@ -81,6 +81,11 @@ pub async fn prepare(net: &Arc<Net>, data_dir: &Path, root: &Path, name: &str, a
     files::check_generated(&r.json, root)?;
     let (game_dir, _) = crate::instance::game_dir(root, name);
     std::fs::create_dir_all(&game_dir)?;
+    // 官方要求先更新、mods 里有已知有害的文件：不启动（notice.rs）
+    {
+        let (dd, gd) = (data_dir.to_path_buf(), game_dir.clone());
+        tokio::task::spawn_blocking(move || crate::notice::check_game(&dd, &gd)).await??;
+    }
 
     // 文件：缺的补上，进度按字节算
     report("files", 0, "检查文件".into());

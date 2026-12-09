@@ -28,7 +28,7 @@ export function realPluginsView(c) {
     return `<div class="page" id="page">
         <div class="page-h"><h1>插件</h1>${tab === 'page' ? '' : seg('pl-tab', [['installed', '已安装'], ['market', '插件市场'], ['dev', '开发者']], tab)}<span class="sp"></span>
             ${tab === 'page' ? `<button type="button" class="btn ghost" data-act="pl-tab" data-v="installed">${icon('chevron', 14)}返回</button>` : `<button type="button" class="btn" data-act="pl-file">${icon('upload')}从文件安装</button>`}</div>
-        ${P.safe ? `<div class="banner" role="status">${icon('shield', 20)}<div class="tx"><b>安全模式</b><p>当前未加载第三方插件，重启启动器即可恢复正常模式。</p></div></div>` : ''}
+        ${P.safe ? (P.offReason != null ? `<div class="banner" role="status">${icon('shield', 20)}<div class="tx"><b>第三方插件已暂停</b><p>${esc(P.offReason || '官方暂时停用了第三方插件，恢复后重新打开启动器即可。')}</p></div></div>` : `<div class="banner" role="status">${icon('shield', 20)}<div class="tx"><b>安全模式</b><p>当前未加载第三方插件，重启启动器即可恢复正常模式。</p></div></div>`) : ''}
         ${body}
     </div>`;
 }

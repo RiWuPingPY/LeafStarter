@@ -166,7 +166,7 @@ pub fn inspect(path: &Path) -> Result<(Manifest, Vec<u8>, String, BTreeMap<Strin
 pub fn install(data_dir: &Path, path: &Path, granted: &[String], source: &str, tier: &str) -> Result<Manifest> {
     let (m, key, sha, files) = inspect(path)?;
     let st = load_state(data_dir);
-    if let Some(r) = st.revoked.get(&m.id) {
+    if let Some(r) = revoked_why(&st, &m.id) {
         bail!("这个插件被吊销了：{r}");
     }
     // 要的权限都得同意过
@@ -228,7 +228,7 @@ pub fn list(data_dir: &Path, safe: bool) -> Vec<Value> {
     let mut out = vec![];
     for (id, r) in &st.plugins {
         let Some((m, _)) = manifest_of(data_dir, id, &st) else { continue };
-        out.push(json!({ "id": id, "manifest": m, "record": r, "revoked": st.revoked.get(id), "active": active(&st, id, safe), "perms": m.permissions.iter().map(|p| json!({ "id": p, "text": perm_text(p) })).collect::<Vec<_>>() }));
+        out.push(json!({ "id": id, "manifest": m, "record": r, "revoked": revoked_why(&st, id), "active": active(&st, id, safe), "perms": m.permissions.iter().map(|p| json!({ "id": p, "text": perm_text(p) })).collect::<Vec<_>>() }));
     }
     if st.dev && !st.dev_dir.is_empty() {
         match parse_manifest(&std::fs::read(Path::new(&st.dev_dir).join("plugin.json")).unwrap_or_default()) {
@@ -240,7 +240,12 @@ pub fn list(data_dir: &Path, safe: bool) -> Vec<Value> {
 }
 
 pub fn active(st: &State, id: &str, safe: bool) -> bool {
-    !safe && st.plugins.get(id).is_some_and(|r| r.enabled) && !st.revoked.contains_key(id)
+    !safe && st.plugins.get(id).is_some_and(|r| r.enabled) && !st.revoked.contains_key(id) && crate::notice::plugin_blocked(id).is_none()
+}
+
+/// 不能用的原因：市场吊销的，或者官方通知单停用的
+fn revoked_why(st: &State, id: &str) -> Option<String> {
+    st.revoked.get(id).cloned().or_else(|| crate::notice::plugin_blocked(id))
 }
 
 /// 生效的插件：(清单, 目录, 是不是本地开发的)
@@ -398,6 +403,9 @@ pub async fn fetch_index(data_dir: &Path, url: &str) -> Result<Value> {
 pub async fn download(data_dir: &Path, url: &str, sha256: &str) -> Result<PathBuf> {
     if !url.starts_with("https://") {
         bail!("下载地址要用 https");
+    }
+    if crate::notice::host_blocked(url) {
+        bail!("这个下载地址所在的网站已被官方停用");
     }
     let b = reqwest::Client::builder().user_agent(concat!("LeafStarter/", env!("CARGO_PKG_VERSION"))).timeout(std::time::Duration::from_secs(120)).build()?.get(url).send().await?.error_for_status()?.bytes().await?;
     let got = { use sha2::Digest; format!("{:x}", sha2::Sha256::digest(&b)) };

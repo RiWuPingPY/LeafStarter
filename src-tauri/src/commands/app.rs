@@ -92,6 +92,19 @@ pub fn update_restart(app: tauri::AppHandle, state: State<'_, AppState>) -> CmdR
     }
 }
 
+// ---------- 官方通知与风险应对（notice.rs） ----------
+
+/// 还没看过的通知、要求更新、停用了哪些功能
+#[tauri::command]
+pub fn notice_state(state: State<'_, AppState>) -> Value {
+    crate::notice::view(&state.data_dir)
+}
+
+#[tauri::command]
+pub fn notice_dismiss(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    crate::notice::dismiss(&state.data_dir, &id).map_err(err)
+}
+
 // ---------- 界面记住的东西（上次的页面、实例、主题……） ----------
 // 以前放在网页的 localStorage 里：WebView2 冷启动时第一次读它要等存储库打开，实测卡 0.8 秒，
 // 第一屏就晚了这么多。放到后端，跟第一屏要的数据一起拿

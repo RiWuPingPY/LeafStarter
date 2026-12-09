@@ -18,6 +18,7 @@ import { createEdition, applyEdition, edMakerDrawer } from './edition-real.js';
 import { createPluginHost } from './plugins-real.js';
 import { createMp as createMpReal, mpJoinDrawer } from './mp-real.js';
 import { createUpdate, realAboutDrawer, aboutInput } from './update-real.js';
+import { createNotice } from './notice-real.js';
 import { realPluginsView, plugConsentDrawer } from './views/plugins-real.js';
 import { srvAddDrawer, panelAddDrawer, srvConsoleDrawer, srvCfgDrawer } from './views/server-real.js';
 import { createWorld } from './world.js';
@@ -1235,6 +1236,7 @@ const edition = REAL ? createEdition(api) : null;
 const plug = REAL ? createPluginHost(api) : null;
 const mpr = REAL ? createMpReal(api) : null;
 const upd = REAL ? createUpdate(api) : null;
+if (REAL) createNotice();
 if (REAL) api.launchJoin = (i, addr) => realLaunch(i, addr);
 if (REAL) {
     api.defaultDir = () => defaultDir();

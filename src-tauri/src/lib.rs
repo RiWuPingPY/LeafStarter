@@ -20,6 +20,7 @@ mod instance;
 mod launch;
 mod migrate;
 mod mp;
+mod notice;
 mod plugin;
 mod server;
 mod state;
@@ -111,6 +112,8 @@ pub fn run() {
                 native: plugin::host::Native::default(),
                 mcp_server: Mutex::new(None),
             });
+            // 官方通知单：先用上次存下的那份（停用的功能、拦下的插件要在局域网、MCP 起来之前就生效）
+            notice::on_start(&app.state::<AppState>().data_dir);
             // 主窗口建好时是藏着的：直接启动就一直藏着；否则等界面画好第一屏（ui_ready）再拿出来，
             // 免得先露出白底和没上数据的骨架。界面脚本万一出错，3 秒后也拿出来
             match direct_target {
@@ -153,6 +156,7 @@ pub fn run() {
             // 自动更新：清掉换下来的旧版本，过一会儿看有没有新版本
             update::on_start(app.handle(), &app.state::<AppState>().data_dir);
             update::schedule(app.handle().clone());
+            notice::schedule(app.handle().clone());
             // 启动时后台测一次速，下载时就知道先用哪个源
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -345,6 +349,8 @@ pub fn run() {
             commands::app::update_check,
             commands::app::update_set,
             commands::app::update_restart,
+            commands::app::notice_state,
+            commands::app::notice_dismiss,
         ])
         .build(tauri::generate_context!())
         .expect("启动失败")

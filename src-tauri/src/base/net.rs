@@ -377,7 +377,8 @@ impl Net {
     pub fn sources(&self) -> Vec<SourceDef> {
         let s = self.settings.read().unwrap();
         let extra = self.extra.read().unwrap();
-        builtin_sources().into_iter().chain(s.custom.iter().cloned()).chain(extra.iter().cloned()).filter(|d| d.enabled).collect()
+        // 官方通知单拦下的镜像站（出了问题、可能给坏文件）不再用
+        builtin_sources().into_iter().chain(s.custom.iter().cloned()).chain(extra.iter().cloned()).filter(|d| d.enabled && !crate::notice::host_blocked(&d.base)).collect()
     }
 
     /// 插件提供的镜像源：`{ id, name, base }`，只收 https、和 BMCLAPI 路径规则兼容的。

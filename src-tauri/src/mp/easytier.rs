@@ -170,6 +170,11 @@ pub fn stop(key: &str) -> bool {
     NODES.lock().unwrap().as_mut().and_then(|m| m.remove(key)).is_some()
 }
 
+/// 全部停掉（官方停用 P2P 联机时）
+pub fn stop_all() {
+    NODES.lock().unwrap().take();
+}
+
 pub fn running(key: &str) -> bool {
     let mut g = NODES.lock().unwrap();
     let Some(m) = g.as_mut() else { return false };

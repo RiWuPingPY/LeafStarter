@@ -1,6 +1,7 @@
 // LeafStarter 官网后端（Cloudflare Worker，leafstarter.pingyi.me）：
 //   GET /api/status                 下载开没开、最新版本（官网用来点亮下载按钮）
 //   GET /api/update/<频道>           自动更新信息（R2 的 update/<频道>.json；还没有就回 0.0.0，启动器当作「已经是最新」）
+//   GET /api/notice/<频道>           官方通知单（R2 的 notice/<频道>.json，签过名的 { doc, sig }；还没有就回 {}）。启动器每 30 分钟来看一次
 //   GET /update/<版本>/<文件>        自动更新下的 exe：只给更新信息里写到的那个文件，下载开没开都给（老用户要能升级）
 //   GET /download/<种类>[/<版本>]     setup / portable / portableFull；DOWNLOADS_OPEN 不是 "true" 时不给
 //   GET /api/stats                  各种类的下载次数（近似值）
@@ -101,6 +102,18 @@ export default {
             const data = await readJson(env, `update/${m[1]}.json`, null);
             // 还没发过版本：回一个最小的版本号，启动器当作「已经是最新」
             return json(data || { version: '0.0.0', files: {} }, { headers: { 'cache-control': 'public, max-age=300' } });
+        }
+
+        m = path.match(/^\/api\/notice\/([a-z]+)$/);
+        if (m) {
+            if (!CHANNELS.has(m[1])) return json({ error: '没有这个频道' }, { status: 404 });
+            // 用户多了以后每 30 分钟一次也不少：在边缘节点缓存一分钟，R2 只读一次
+            const cache = caches.default;
+            const hit = await cache.match(request.url);
+            if (hit) return hit;
+            const res = json((await readJson(env, `notice/${m[1]}.json`, null)) || {}, { headers: { 'cache-control': 'public, max-age=60' } });
+            ctx.waitUntil(cache.put(request.url, res.clone()));
+            return res;
         }
 
         m = path.match(/^\/update\/([\w.\-]+)\/([\w.\-]+\.exe)$/);

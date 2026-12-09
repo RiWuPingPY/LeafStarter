@@ -86,6 +86,9 @@ pub fn lan_status(state: State<'_, AppState>) -> Value {
 pub async fn set_enabled(app: &AppHandle, on: bool) -> anyhow::Result<()> {
     let st = app.state::<AppState>();
     let running = st.lan_server.lock().unwrap().is_some();
+    if on {
+        crate::notice::gate("lan")?;
+    }
     if on && !running {
         let srv = Server::start(st.lan.clone(), if loopback_only() { "127.0.0.1" } else { "0.0.0.0" }.parse().unwrap()).await?;
         *st.lan_server.lock().unwrap() = Some(srv);

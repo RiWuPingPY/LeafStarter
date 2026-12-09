@@ -186,7 +186,7 @@ pub async fn launch_instance(app: AppHandle, state: State<'_, AppState>, dir: St
                     let diag = launch::crash::analyze(&lines, &text, &ctx).or_else(|| {
                         // 规则认不出来：再看插件带的崩溃规则
                         let st = app.state::<AppState>();
-                        crate::plugin::host::crash_rules(&st.data_dir, st.safe_mode, &format!("{text}
+                        crate::plugin::host::crash_rules(&st.data_dir, st.plugins_off(), &format!("{text}
 {}", lines.join("
 ")))
                     });

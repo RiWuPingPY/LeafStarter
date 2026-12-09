@@ -100,6 +100,11 @@ pub struct RunCtl {
 }
 
 impl AppState {
+    /// 不加载插件：按住 Ctrl 打开的安全模式，或者官方暂时停用了第三方插件
+    pub fn plugins_off(&self) -> bool {
+        self.safe_mode || crate::notice::off("plugins").is_some()
+    }
+
     pub fn save(&self) {
         let s = self.settings.lock().unwrap().clone();
         let _ = util::write_json(&self.data_dir.join("settings.json"), &serde_json::to_value(s).unwrap_or(Value::Null));
