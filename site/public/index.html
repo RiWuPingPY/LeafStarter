@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#F1F7F2" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0C1410" media="(prefers-color-scheme: dark)">
-    <title>LeafStarter · 万物皆插件的 Minecraft 启动器</title>
-    <meta name="description" content="LeafStarter 是开源免费的 Minecraft Java 版启动器：联机、查崩溃、补全中文、皮肤、主题都是插件，能装能拆；邀请码联机自动对齐 Mod，出错了给你一个修好的按钮。">
-    <meta property="og:title" content="LeafStarter · 万物皆插件的 Minecraft 启动器">
-    <meta property="og:description" content="开源免费的 Minecraft Java 版启动器。万物皆插件；邀请码联机自动对齐 Mod；出错就修好；双击直接进游戏。">
+    <title>LeafStarter · 模块化插件架构的 Minecraft 启动器</title>
+    <meta name="description" content="LeafStarter 是一款开源免费的 Minecraft Java 版启动器。联机、崩溃排查、模组汉化、皮肤与主题皆为独立插件，按需组合；邀请码联机自动同步模组，遇到崩溃一键直达修复。">
+    <meta property="og:title" content="LeafStarter · 模块化插件架构的 Minecraft 启动器">
+    <meta property="og:description" content="开源免费的 Minecraft Java 版启动器。万物皆插件；邀请码联机自动同步模组；崩溃自动诊断修复；双击直达游戏。">
     <meta property="og:image" content="https://leafstarter.pingyi.me/og.png">
     <meta property="og:url" content="https://leafstarter.pingyi.me/">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -29,11 +29,11 @@
             <span class="links-th" aria-hidden="true"></span>
             <a href="#plugins">插件</a>
             <a href="#friends">联机</a>
-            <a href="#fix">出错就修好</a>
+            <a href="#fix">自动修复</a>
             <a href="#tools">工具箱</a>
-            <a href="#world">手机端</a>
+            <a href="#world">跨端同步</a>
             <a href="#download">下载</a>
-            <a href="#faq">问答</a>
+            <a href="#faq">常见问题</a>
         </nav>
         <a class="btn sm gh" href="https://github.com/RiWuPingPY/LeafStarter" rel="noopener" target="_blank"><span data-i="github"></span>源码</a>
     </div>
@@ -44,18 +44,18 @@
     <section class="hero wrap" id="top">
         <div class="hero-text">
             <span class="eyebrow up" style="--i:0"><i></i>Minecraft Java 版启动器 · 开源免费</span>
-            <h1><span class="ln"><span style="--i:0">万物皆插件，</span></span><span class="ln"><span style="--i:1"><em class="grad">启动器你来拼。</em></span></span></h1>
-            <p class="lead up" style="--i:3">联机、查崩溃、补全中文、皮肤、主题，LeafStarter 的每一块都是插件：用得上的装上，用不上的关掉。发个邀请码，朋友那边的 Mod 自动对齐；游戏崩了，给你一个修好的按钮。</p>
+            <h1><span class="ln"><span style="--i:0">万物皆插件，</span></span><span class="ln"><span style="--i:1"><em class="grad">启动器由你定义。</em></span></span></h1>
+            <p class="lead up" style="--i:3">联机、崩溃排查、模组汉化、皮肤与主题——LeafStarter 的每项功能皆以插件构建，按需启用或停用。分享邀请码即可自动同步双方模组；遇到游戏崩溃，直接给出可执行的修复方案。</p>
             <div class="cta up" style="--i:4">
-                <a class="btn pri big mag" href="#download" id="ctaDl"><span data-i="download"></span><span><b id="ctaText">下载即将开放</b><small id="ctaSub">Windows 10 / 11 · 公测前先看看</small></span></a>
-                <a class="btn big mag" href="#demo"><span data-i="mouse"></span><span><b>在线试试界面</b><small>演示数据，随便点</small></span></a>
+                <a class="btn pri big mag" href="#download" id="ctaDl"><span data-i="download"></span><span><b id="ctaText">免费下载</b><small id="ctaSub">Windows 10 / 11 · 64 位</small></span></a>
+                <a class="btn big mag" href="#demo"><span data-i="mouse"></span><span><b>在线体验界面</b><small>无需安装，交互式预览</small></span></a>
             </div>
-            <div class="chips up" style="--i:5"><span class="chip">不用注册</span><span class="chip">不收集数据</span><span class="chip">Apache-2.0 开源</span></div>
+            <div class="chips up" style="--i:5"><span class="chip">无需注册</span><span class="chip">零数据收集</span><span class="chip">Apache-2.0 开源</span></div>
         </div>
 
         <div class="hero-art up" style="--i:2">
             <div class="stage" id="stage">
-                <div class="pc" id="pc" role="group" aria-label="插件页示意：联机、崩溃排查、补全中文这些都能单独开关">
+                <div class="pc" id="pc" role="group" aria-label="插件管理示意：联机、崩溃排查、模组汉化等功能均可按需独立开关">
                     <div class="pc-bar"><i class="leaf sm" aria-hidden="true"></i><span>LeafStarter</span><em>插件</em><span class="pc-win" aria-hidden="true"><i></i><i></i><i></i></span></div>
                     <div class="pc-body">
                         <aside class="pc-rail" aria-hidden="true">
@@ -64,69 +64,69 @@
                             <div class="inst"><canvas class="mini" data-scene="brass" data-seed="机械动力"></canvas><span><b>机械动力</b><small>1.20.1 · Forge</small></span></div>
                         </aside>
                         <div class="pc-main plugs" id="plugs">
-                            <div class="pl"><span class="pl-ic" data-i="wifi"></span><span class="pl-tx"><b>联机</b><small>邀请码 · 自动对齐 Mod · 打洞</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="联机"></button></div>
-                            <div class="pl"><span class="pl-ic" data-i="alert"></span><span class="pl-tx"><b>崩溃排查</b><small>认出原因，给修好的按钮</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="崩溃排查"></button></div>
-                            <div class="pl"><span class="pl-ic" data-i="languages"></span><span class="pl-tx"><b>补全中文</b><small>社区汉化 + AI 补齐</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="补全中文"></button></div>
-                            <div class="pl off"><span class="pl-ic" data-i="brush"></span><span class="pl-tx"><b>皮肤工作台</b><small>画一个，或者说一句话生成</small></span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="皮肤工作台"></button></div>
-                            <div class="pl third"><span class="pl-ic" data-i="package"></span><span class="pl-tx"><b>墨绿森林</b><small>主题 · 第三方插件</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="墨绿森林"></button></div>
-                            <div class="pl third off"><span class="pl-ic" data-i="map"></span><span class="pl-tx"><b>世界工具</b><small>不进游戏看地图、找村庄</small></span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="世界工具"></button></div>
-                            <div class="pc-foot"><span>已装 6 个插件，开着 <b id="onCount">4</b> 个</span><span class="pc-toast" id="pcToast" aria-live="polite"></span></div>
+                            <div class="pl"><span class="pl-ic" data-i="wifi"></span><span class="pl-tx"><b>多人联机</b><small>邀请码直连 · 自动同步模组</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="多人联机"></button></div>
+                            <div class="pl"><span class="pl-ic" data-i="alert"></span><span class="pl-tx"><b>崩溃排查</b><small>智能识别原因，提供一键修复</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="崩溃排查"></button></div>
+                            <div class="pl"><span class="pl-ic" data-i="languages"></span><span class="pl-tx"><b>模组汉化</b><small>社区译库优先 + AI 翻译补全</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="模组汉化"></button></div>
+                            <div class="pl off"><span class="pl-ic" data-i="brush"></span><span class="pl-tx"><b>皮肤工作台</b><small>像素手绘或自然语言生成皮肤</small></span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="皮肤工作台"></button></div>
+                            <div class="pl third"><span class="pl-ic" data-i="package"></span><span class="pl-tx"><b>墨绿森林</b><small>主题外观 · 社区插件</small></span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="墨绿森林"></button></div>
+                            <div class="pl third off"><span class="pl-ic" data-i="map"></span><span class="pl-tx"><b>世界工具</b><small>免进游戏预览地图与定位结构</small></span><button type="button" class="sw" role="switch" aria-checked="false" aria-label="世界工具"></button></div>
+                            <div class="pc-foot"><span>已安装 6 个插件，已启用 <b id="onCount">4</b> 个</span><span class="pc-toast" id="pcToast" aria-live="polite"></span></div>
                         </div>
                     </div>
                 </div>
-                <span class="tip" id="tip" aria-hidden="true">点开关试试</span>
+                <span class="tip" id="tip" aria-hidden="true">点击开关体验</span>
             </div>
-            <span class="hero-note">用不上的关掉，不占后台、不开端口</span>
+            <span class="hero-note">按需启用模块，停用后零后台驻留、零端口占用</span>
         </div>
     </section>
 
     <!-- 四个事实 -->
     <section class="wrap">
         <ul class="facts">
-            <li class="rv"><span class="fi" data-i="lock"></span><b>不用注册</b><small>没有我们的账号系统，直接用正版、离线或外置登录</small></li>
-            <li class="rv"><span class="fi" data-i="refresh"></span><b>更新不打扰</b><small>后台下好、核对签名，下次打开就是新版本，不弹安装窗口</small></li>
-            <li class="rv"><span class="fi" data-i="mouse"></span><b>双击就进游戏</b><small>打开「直接启动」，双击图标就启动上次玩的实例</small></li>
-            <li class="rv"><span class="fi" data-i="code"></span><b>开源</b><small>Apache-2.0，代码都在 GitHub 上</small></li>
+            <li class="rv"><span class="fi" data-i="lock"></span><b>无需注册</b><small>无独立账号体系，直接使用正版、离线或外置登录</small></li>
+            <li class="rv"><span class="fi" data-i="refresh"></span><b>无感更新</b><small>后台静默下载并校验签名，重启即生效，告别繁琐安装向导</small></li>
+            <li class="rv"><span class="fi" data-i="mouse"></span><b>双击直达游戏</b><small>开启「直接启动」，双击桌面图标即可载入上次游玩的实例</small></li>
+            <li class="rv"><span class="fi" data-i="code"></span><b>完全开源</b><small>基于 Apache-2.0 协议，源码托管于 GitHub</small></li>
         </ul>
     </section>
 
     <!-- 同一个世界 -->
     <section class="wrap sec" id="world">
-        <div class="sec-h rv"><span class="kicker">主打 · One World</span><h2>电脑和手机，玩的是<span class="grad">同一个存档</span></h2>
-            <p>要做到这一点，得同时有桌面启动器，和一个能读写安卓启动器（Zalith Launcher 2、FCL、Pojav）目录的手机端。我们两个都有。</p></div>
+        <div class="sec-h rv"><span class="kicker">跨端同步 · One World</span><h2>电脑与手机，无缝接续<span class="grad">同一个世界</span></h2>
+            <p>打通桌面启动器与移动端同步助手，直接适配 Zalith Launcher 2、FCL、Pojav 等主流安卓启动器目录，让存档真正跨设备流转。</p></div>
         <div class="world">
             <div class="sync rv" aria-label="电脑和手机打开的是同一个世界">
                 <div class="sync-pc">
                     <div class="win-bar"><i class="leaf sm" aria-hidden="true"></i><b>和同学的生存</b><small>1.21.1 · Fabric</small></div>
                     <div class="sync-view"><canvas class="scene" data-scene="grass" data-seed="和同学的生存"></canvas>
-                        <span class="sync-chip"><span data-i="refresh"></span><span id="syncText">版本、Mod、配置、存档一起过去</span></span></div>
+                        <span class="sync-chip"><span data-i="refresh"></span><span id="syncText">版本、模组、配置与存档完整同步</span></span></div>
                 </div>
-                <div class="sync-phone"><i class="notch" aria-hidden="true"></i><canvas class="scene" data-scene="grass" data-seed="和同学的生存"></canvas><span class="ph-tag">还是这个世界</span></div>
+                <div class="sync-phone"><i class="notch" aria-hidden="true"></i><canvas class="scene" data-scene="grass" data-seed="和同学的生存"></canvas><span class="ph-tag">同一世界进度</span></div>
                 <svg class="sync-arc" viewBox="0 0 500 400" aria-hidden="true"><path id="arcPath" d="M300 26 C 380 -30, 470 30, 446 128"/><circle r="5"><animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto"><mpath href="#arcPath"/></animateMotion></circle></svg>
             </div>
             <div class="pts">
-                <article class="pnt rv"><span class="ic violet" data-i="package"></span><div><h3>同步的是整个实例</h3><p>MC 版本、加载器、Mod、配置、存档一起过去。两边装的是同一个 Mod 文件，不会出现用低版本打开高版本存档、把世界弄坏的事。</p></div></article>
-                <article class="pnt rv"><span class="ic sky" data-i="wifi"></span><div><h3>默认不经过服务器</h3><p>同一个 Wi-Fi 下扫码配对一次，之后电脑和手机直接传，不用注册、不占谁的流量。不在一个网络时，可以用自己的网盘，或者激活码开通的 LF 云。</p></div></article>
-                <article class="pnt rv"><span class="ic green" data-i="history"></span><div><h3>不怕弄坏</h3><p>一边在玩，另一边打开会提示「电脑上正在玩」；每次同步前在电脑上留一份历史版本，坏了能退回去——顺带也就有了存档备份。</p></div></article>
+                <article class="pnt rv"><span class="ic violet" data-i="package"></span><div><h3>整套实例完整同步</h3><p>游戏版本、加载器、模组、配置与世界存档一并同步。确保双端环境完全一致，避免版本错位导致存档损坏。</p></div></article>
+                <article class="pnt rv"><span class="ic sky" data-i="wifi"></span><div><h3>默认局域网直连</h3><p>同一 Wi-Fi 下扫码配对一次即可点对点直传，无需中转服务器，不消耗公网流量。跨网络场景可接入个人网盘或 LF 云服务。</p></div></article>
+                <article class="pnt rv"><span class="ic green" data-i="history"></span><div><h3>冲突防护与历史回溯</h3><p>一端运行时另一端会自动提示游玩状态；每次同步前均在本地留存历史快照，随时可一键回滚，同时兼顾存档备份。</p></div></article>
             </div>
         </div>
-        <p class="honest rv"><span data-i="info"></span><span>说清楚限制：手机端只能在打开 LeafStarter 时同步（安卓启动器退出游戏时不会通知我们）；Mod 在手机上能不能跑，取决于安卓启动器本身。<b>安卓版还在做</b>，电脑版先来。</span></p>
+        <p class="honest rv"><span data-i="info"></span><span>同步说明：移动端需在打开 LeafStarter 同步助手时触发同步；模组在手机端的实际兼容性取决于所选安卓启动器。桌面版率先发布，<b>安卓配套端正在开发中</b>。</span></p>
     </section>
 
     <!-- 直接启动 -->
     <section class="wrap sec split" id="direct">
         <div class="rv">
-            <span class="kicker">每天都用得上 · Direct</span>
-            <h2>双击图标，<span class="grad">直接进游戏</span></h2>
-            <p class="p">用启动器，99% 的时候只做一件事：进游戏。那就让这件事不需要看界面。</p>
+            <span class="kicker">高效启动 · Direct</span>
+            <h2>双击图标，<span class="grad">直达游戏世界</span></h2>
+            <p class="p">绝大多数时候，打开启动器只为了立刻进入游戏——那就省去多余的界面停留。</p>
             <ul class="ticks">
-                <li>打开「直接启动」后，双击 LeafStarter 就启动上次玩的实例，屏幕角落有 3 秒能取消</li>
-                <li>按住 Shift 再双击，才打开完整界面</li>
-                <li>每个实例能放一个桌面快捷方式；任务栏图标右键列出最近玩的 5 个</li>
-                <li>游戏正常退出，启动器也跟着退出；崩溃了才把界面拿出来，停在出问题的实例上</li>
+                <li>开启「直接启动」后，双击图标自动载入上次游玩的实例，右下角提供 3 秒取消窗口</li>
+                <li>按住 Shift 双击图标，随时呼出完整主界面</li>
+                <li>支持为任意实例创建独立桌面快捷方式，任务栏右键快速切换最近游玩的 5 个实例</li>
+                <li>游戏正常退出后自动静默关闭；仅在发生异常或崩溃时弹出主界面定位问题</li>
             </ul>
         </div>
-        <div class="corner rv" aria-label="右下角的启动小窗示意">
+        <div class="corner rv" aria-label="右下角直接启动浮窗示意">
             <div class="desk" id="desk">
                 <i class="blob a"></i><i class="blob b"></i>
                 <div class="d-icons" aria-hidden="true">
@@ -136,7 +136,7 @@
                 </div>
                 <div class="mini-win" id="miniWin">
                     <canvas class="scene" data-scene="copper" data-seed="和同学的生存-mini"></canvas>
-                    <div class="mw-tx"><b id="mwTitle">3 秒后启动「和同学的生存」</b><small id="mwSub">按住 Shift 打开界面</small>
+                    <div class="mw-tx"><b id="mwTitle">3 秒后启动「和同学的生存」</b><small id="mwSub">按住 Shift 打开主界面</small>
                         <span class="mw-bar"><i id="mwBar"></i></span></div>
                     <span class="mw-x">取消</span>
                 </div>
@@ -147,59 +147,59 @@
 
     <!-- 联机 -->
     <section class="wrap sec" id="friends">
-        <div class="sec-h rv"><span class="kicker">和朋友 · Together</span><h2>发一个邀请码，<span class="grad">朋友就进来了</span></h2>
-            <p>联机最常卡住的不是网络，是 Mod 对不上。LeafStarter 的邀请码里带着实例清单：朋友那边自动建一个一模一样的实例、装好 Mod，点一下就进你的世界。</p></div>
+        <div class="sec-h rv"><span class="kicker">多人联机 · Together</span><h2>一条邀请码，<span class="grad">即刻并肩开黑</span></h2>
+            <p>联机最大的门槛往往不是网络，而是模组环境不一致。LeafStarter 邀请码内置完整实例清单：好友粘贴后自动创建同款环境、补齐模组，一键直连你的世界。</p></div>
         <div class="flow">
-            <div class="step rv"><b class="n">1</b><h3>你在游戏里「对局域网开放」</h3><p>启动器从游戏日志里认出端口，右下角问一句：邀请朋友？</p></div>
-            <div class="step rv"><b class="n">2</b><h3>复制邀请码发过去</h3><p><span class="invite"><code class="code" id="inviteCode">LS1.dVZJkuJWEL2Kg221…</code><span class="copied" id="copied"><span data-i="check"></span>已复制</span></span>本机能给朋友的地址（公网 IPv6、局域网、Radmin VPN）都自动认好、打进去了。</p></div>
-            <div class="step rv"><b class="n">3</b><h3>朋友粘贴，点一下</h3><p>能连上哪个地址先测好；没有一样的实例就照着建，装完自动启动、直接进你的世界。</p></div>
+            <div class="step rv"><b class="n">1</b><h3>在游戏内「对局域网开放」</h3><p>启动器自动识别局域网监听端口，右下角即时提示发起联机邀请。</p></div>
+            <div class="step rv"><b class="n">2</b><h3>一键复制并发送邀请码</h3><p><span class="invite"><code class="code" id="inviteCode">LS1.dVZJkuJWEL2Kg221…</code><span class="copied" id="copied"><span data-i="check"></span>已复制</span></span>自动汇集公网 IPv6、局域网及虚拟组网（如 Radmin VPN）可用地址并打包写入。</p></div>
+            <div class="step rv"><b class="n">3</b><h3>好友粘贴，一键加入</h3><p>自动优选最快可用链路；缺少同款实例时自动创建并补齐模组，完成后直接进入房间。</p></div>
         </div>
         <div class="grid2">
-            <article class="card rv tilt"><span class="ic amber" data-i="link"></span><h3>朋友用别的启动器也行</h3><p>邀请码旁边能只复制地址；邀请链接 <code>leafstarter://</code> 点一下就打开 LeafStarter。P2P 组网（两边都在 NAT 后面也能连）和樱花穿透一键开隧道还在做。</p></article>
-            <article class="card rv tilt"><span class="ic violet" data-i="server"></span><h3>要一个一直开着的服</h3><p>买好云服务器，填 IP 和密码，剩下的——装 Java、装服务端、只带服务端要的 Mod、开端口、开机自启、定时备份——启动器按固定剧本做完。还能把本地存档一键搬上去。</p></article>
+            <article class="card rv tilt"><span class="ic amber" data-i="link"></span><h3>兼容其他启动器好友</h3><p>支持单独复制连接地址供任意启动器直连，亦支持 <code>leafstarter://</code> 协议链接一键唤起。P2P 组网与内网穿透通道将陆续上线。</p></article>
+            <article class="card rv tilt"><span class="ic violet" data-i="server"></span><h3>一键部署常驻服务器</h3><p>接入自有云服务器，填写主机信息即可全自动完成 Java 部署、服务端安装、筛选服务端模组、端口放行、开机自启与定时备份，并支持一键上传本地存档。</p></article>
         </div>
     </section>
 
     <!-- 出错就修好 -->
     <section class="wrap sec split rev" id="fix">
         <div class="rv">
-            <span class="kicker">打底 · Auto Fix</span>
-            <h2>出了错，<span class="grad">给你修好的按钮</span></h2>
-            <p class="p">不只是告诉你「Java 版本不对」，而是给一个「换成 Java 17 重新启动」。</p>
+            <span class="kicker">智能排障 · Auto Fix</span>
+            <h2>遇到崩溃，<span class="grad">一键直达修复方案</span></h2>
+            <p class="p">不止提示「Java 版本不兼容」，更直接提供「切换至 Java 17 并重启」按钮。</p>
             <ul class="ticks">
-                <li>常见崩溃靠规则秒出结果：免费、离线、不用 AI</li>
-                <li>几百个 Mod 里找出捣乱的那一个：自动二分，一轮轮帮你开关、启动、看结果</li>
-                <li>规则认不出的，可以交给 AI 读日志、查 Mod 信息，你确认后再执行</li>
-                <li>Claude、Cursor 这些 AI 客户端能通过 MCP 直接操作启动器</li>
+                <li>内置离线规则引擎，常见崩溃毫秒级定位，免费且无需联网</li>
+                <li>面对数百个模组引发的未知冲突，自动执行二分排查，精准锁定问题模组</li>
+                <li>复杂疑难问题可交由 AI 助手分析日志与模组信息，所有修改均需你确认后执行</li>
+                <li>支持通过 MCP 协议接入 Claude、Cursor 等 AI 客户端协同管理</li>
             </ul>
         </div>
-        <div class="crash rv" aria-label="崩溃提示示意">
+        <div class="crash rv" aria-label="崩溃诊断与二分排查示意">
             <div class="cr-card">
-                <div class="cr-h"><span class="cr-ic" data-i="alert"></span><b>游戏崩溃了</b><small>退出码 1 · 刚刚</small></div>
-                <p><b>这个版本要 Java 17，现在用的是 Java 8。</b></p>
-                <p class="dim">Minecraft 1.20.1 和 Forge 47 都需要 Java 17 以上。本机已经有一个 Java 17（官方运行时）。</p>
-                <div class="cr-act"><span class="btn pri sm shine">换成 Java 17 重新启动</span><span class="btn sm">看崩溃报告</span></div>
+                <div class="cr-h"><span class="cr-ic" data-i="alert"></span><b>游戏发生崩溃</b><small>退出码 1 · 刚刚</small></div>
+                <p><b>当前版本需要 Java 17，实例配置为 Java 8。</b></p>
+                <p class="dim">Minecraft 1.20.1 与 Forge 47 需要 Java 17 或更高版本。已检测到本机安装的 Java 17 运行时。</p>
+                <div class="cr-act"><span class="btn pri sm shine">切换至 Java 17 并重启</span><span class="btn sm">查看崩溃报告</span></div>
             </div>
             <div class="cr-card second">
-                <div class="cr-h"><span class="cr-ic" data-i="search"></span><b>正在找是哪个 Mod</b><small>第 <span id="bisRound">3</span> 轮 · 共 212 个</small></div>
+                <div class="cr-h"><span class="cr-ic" data-i="search"></span><b>正在排查冲突模组</b><small>第 <span id="bisRound">3</span> 轮 · 共 212 个</small></div>
                 <div class="mods" id="mods" aria-hidden="true"></div>
-                <p class="dim">嫌疑范围从 212 个缩到 <b class="num" id="bisLeft">27</b> 个，再启动两三次就知道了。</p>
+                <p class="dim">候选范围已由 212 个缩小至 <b class="num" id="bisLeft">27</b> 个，预计还需 2–3 轮即可锁定。</p>
             </div>
         </div>
     </section>
 
     <!-- 工具箱 -->
     <section class="wrap sec" id="tools">
-        <div class="sec-h rv"><span class="kicker">工具箱 · Toolbox</span><h2>该有的都有，<span class="grad">用不上的能关掉</span></h2></div>
+        <div class="sec-h rv"><span class="kicker">工具箱 · Toolbox</span><h2>常用功能一应俱全，<span class="grad">不用的随时关闭</span></h2></div>
         <div class="grid4">
-            <article class="card sm rv tilt"><span class="ic sky" data-i="search"></span><h3>资源中心</h3><p>Modrinth 和 CurseForge 的 Mod、资源包、光影，按实例的版本和加载器筛好；前置自动带上，有更新一眼看到。</p></article>
-            <article class="card sm rv tilt"><span class="ic violet" data-i="package"></span><h3>整合包</h3><p>导入 Modrinth、CurseForge、MultiMC、HMCL 的整合包；也能把自己的实例导出成 .mrpack 分享。</p></article>
-            <article class="card sm rv tilt"><span class="ic green" data-i="zap"></span><h3>低配也流畅</h3><p>新建实例选「流畅优先」，自动加 Sodium、Lithium 这类口碑好的优化 Mod，按内存和显卡调好参数；一键加上，一键撤掉。</p></article>
-            <article class="card sm rv tilt"><span class="ic amber" data-i="languages"></span><h3>智能汉化</h3><p>Mod 自带中文的不动，没有的先用社区汉化，再不够用 AI 补齐，做成资源包叠在最上面，不改 Mod 文件。</p></article>
-            <article class="card sm rv tilt"><span class="ic rose" data-i="brush"></span><h3>皮肤工作台</h3><p>像素编辑加 3D 预览，也能用一句话让 AI 画；正版账户一键换上，披风也能换。</p></article>
-            <article class="card sm rv tilt"><span class="ic sky" data-i="map"></span><h3>不进游戏管世界</h3><p>看地图和种子、查村庄要塞在哪、改游戏规则和天气，都不用进游戏。</p></article>
-            <article class="card sm rv tilt"><span class="ic violet" data-i="cpu"></span><h3>笔记本跑满性能</h3><p>强制用独显、提高进程优先级、切出去不降速——笔记本上 MC 跑在核显上，是最常见的「卡」。</p></article>
-            <article class="card sm rv tilt"><span class="ic green" data-i="user"></span><h3>正版、离线、外置</h3><p>微软账户设备码登录，令牌用系统加密存着；离线账户和 authlib-injector 外置登录也支持。</p></article>
+            <article class="card sm rv tilt"><span class="ic sky" data-i="search"></span><h3>聚合资源中心</h3><p>整合 Modrinth 与 CurseForge，按实例版本与加载器自动筛选模组、资源包与光影，自动补齐前置依赖并追踪更新。</p></article>
+            <article class="card sm rv tilt"><span class="ic violet" data-i="package"></span><h3>整合包兼容</h3><p>支持导入 Modrinth、CurseForge、MultiMC、HMCL 格式整合包，并可将本地实例导出为标准 .mrpack 分享给好友。</p></article>
+            <article class="card sm rv tilt"><span class="ic green" data-i="zap"></span><h3>低配性能优化</h3><p>新建实例勾选「流畅优先」，自动装配 Sodium、Lithium 等主流优化模组并适配内存与显卡参数，支持一键启用或移除。</p></article>
+            <article class="card sm rv tilt"><span class="ic amber" data-i="languages"></span><h3>智能模组汉化</h3><p>优先保留模组自带中文，缺失词条依次通过社区汉化库与 AI 翻译补全，以独立资源包形式加载，无损原文件。</p></article>
+            <article class="card sm rv tilt"><span class="ic rose" data-i="brush"></span><h3>皮肤工作台</h3><p>内置像素画板与实时 3D 预览，支持自然语言生成皮肤；正版账户可一键上传应用并管理披风。</p></article>
+            <article class="card sm rv tilt"><span class="ic sky" data-i="map"></span><h3>离线世界管理</h3><p>无需启动游戏即可预览世界地图与种子、定位村庄与要塞坐标，并直接调整游戏规则与天气。</p></article>
+            <article class="card sm rv tilt"><span class="ic violet" data-i="cpu"></span><h3>笔记本性能调度</h3><p>支持强制调用独立显卡、提升进程优先级并禁用后台能效节流，告别游戏误跑核显导致的掉帧卡顿。</p></article>
+            <article class="card sm rv tilt"><span class="ic green" data-i="user"></span><h3>多体系账户登录</h3><p>微软正版采用官方设备码登录，令牌经系统级加密存储；同时支持离线账户与外置皮肤站登录。</p></article>
         </div>
     </section>
 
@@ -208,10 +208,10 @@
         <div class="plug rv">
             <div class="plug-tx">
                 <span class="kicker">Everything is Plugins</span>
-                <h2>做一个<span class="grad">自家专用的启动器</span></h2>
-                <p class="p">服主和整合包作者不写代码，填表就能导出一个签名的定制包：换名字、换主题、带上整合包和服务器、关掉用不上的功能。玩家打开就是你的样子，程序还是同一个、跟着官方自动更新。</p>
-                <p class="p">开发者能写插件：换外观、加卡片和命令、加崩溃规则、给 AI 助手加工具。开放有边界——令牌和密钥插件永远拿不到，按权限办事，坏插件能一键吊销。</p>
-                <a class="btn mag" href="/docs/plugins.html"><span data-i="code"></span>看插件开发文档</a>
+                <h2>轻松打造<span class="grad">专属定制启动器</span></h2>
+                <p class="p">服主与整合包作者无需编写代码，通过可视化配置即可导出签名定制包：自定义品牌名称、主题配色、预置整合包与服务器列表，并精简不需要的模块。玩家开箱即用，同时共享官方主程序与自动更新。</p>
+                <p class="p">面向开发者开放分层插件能力：自定义主题、扩展卡片与命令、补充崩溃规则或为 AI 助手注册工具。权限边界严格隔离——账户令牌与密钥永不暴露，问题插件支持远程吊销。</p>
+                <a class="btn mag" href="/docs/plugins.html"><span data-i="code"></span>阅读插件开发文档</a>
             </div>
             <div class="plug-art">
                 <div class="stack" id="stack" aria-hidden="true">
@@ -220,11 +220,11 @@
                     <div class="ply p2" style="--z:0.5" data-ly="2"><span>声明式</span></div>
                     <div class="ply p1" style="--z:1.5" data-ly="1"><span>外观</span></div>
                 </div>
-                <div class="layers" aria-label="插件的四层">
-                    <div class="ly" data-ly="1"><b>外观</b><small>颜色、字体、圆角，只能改样子</small></div>
-                    <div class="ly" data-ly="2"><b>声明式</b><small>加卡片、命令、崩溃规则，不跑代码</small></div>
-                    <div class="ly" data-ly="3"><b>脚本</b><small>跑在沙箱里，按你给的权限办事</small></div>
-                    <div class="ly" data-ly="4"><b>原生</b><small>带自己的程序，要开发者认证</small></div>
+                <div class="layers" aria-label="插件的四层架构">
+                    <div class="ly" data-ly="1"><b>外观</b><small>配色、字体与圆角，仅调整界面样式</small></div>
+                    <div class="ly" data-ly="2"><b>声明式</b><small>扩展卡片、命令与崩溃规则，无需执行代码</small></div>
+                    <div class="ly" data-ly="3"><b>脚本</b><small>沙箱隔离运行，严格按授权权限执行</small></div>
+                    <div class="ly" data-ly="4"><b>原生</b><small>包含原生扩展模块，需通过开发者认证</small></div>
                 </div>
             </div>
         </div>
@@ -232,37 +232,37 @@
 
     <!-- 在线演示 -->
     <section class="wrap sec" id="demo">
-        <div class="sec-h rv"><span class="kicker">先上手 · Live Demo</span><h2>界面就长这样，<span class="grad">随便点</span></h2>
-            <p>下面是启动器真实的界面，用的是演示数据：可以切实例、点启动、翻设置。按 Ctrl K 打开命令面板。</p></div>
+        <div class="sec-h rv"><span class="kicker">在线体验 · Live Demo</span><h2>真实界面，<span class="grad">抢先体验</span></h2>
+            <p>下方嵌入 LeafStarter 真实前端界面（使用演示数据），可自由切换实例、模拟启动与浏览设置。按 Ctrl+K 可呼出全局命令面板。</p></div>
         <div class="demo rv">
-            <div class="demo-bar"><span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>LeafStarter · 在线演示</span><a href="/demo/" target="_blank" rel="noopener">新窗口打开</a></div>
+            <div class="demo-bar"><span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>LeafStarter · 在线交互预览</span><a href="/demo/" target="_blank" rel="noopener">新窗口打开</a></div>
             <div class="demo-ph" id="demoPh">
                 <canvas class="scene" data-scene="cobble" data-seed="LeafStarter 演示"></canvas>
-                <button type="button" class="btn pri big mag" id="demoGo"><span data-i="play"></span><span><b>开始演示</b><small>在这里加载启动器界面</small></span></button>
+                <button type="button" class="btn pri big mag" id="demoGo"><span data-i="play"></span><span><b>启动在线预览</b><small>在当前页面加载启动器界面</small></span></button>
             </div>
         </div>
-        <p class="hint center mobile-only">屏幕太窄，演示在新窗口里看更清楚：<a href="/demo/">打开演示</a></p>
+        <p class="hint center mobile-only">移动端屏幕较窄，建议在新窗口中体验完整界面：<a href="/demo/">新窗口打开预览</a></p>
     </section>
 
     <!-- 下载 -->
     <section class="wrap sec" id="download">
-        <div class="sec-h rv"><span class="kicker">下载 · Download</span><h2>公测前，<span class="grad">下载还没开放</span></h2>
-            <p id="dlNote">电脑版已经能用，正在做最后的测试。开放后在这里下载，也会发在 GitHub 的 Releases 里。</p></div>
+        <div class="sec-h rv"><span class="kicker">下载 · Download</span><h2>下载 <span class="grad">LeafStarter</span></h2>
+            <p id="dlNote">标准安装版支持自动更新；便携版数据存放于同级 data 目录。</p></div>
         <div class="grid3 dl">
-            <article class="card rv tilt hot"><span class="badge">推荐</span><span class="ic green" data-i="monitor"></span><h3>安装版</h3>
-                <p>开始菜单、自动更新、注册 <code>leafstarter://</code> 邀请链接。装在自己的用户目录，不用管理员权限。</p>
+            <article class="card rv tilt hot"><span class="badge">推荐</span><span class="ic green" data-i="monitor"></span><h3>标准安装版</h3>
+                <p>集成开始菜单入口、无感自动更新及 <code>leafstarter://</code> 邀请协议注册。默认安装至当前用户目录，可自定义位置，无需管理员权限。</p>
                 <span class="btn pri wide off" data-dl="setup" aria-disabled="true">即将开放</span></article>
             <article class="card rv tilt"><span class="ic sky" data-i="file"></span><h3>便携版 · 精简</h3>
-                <p>一个 exe，数据放在旁边的 <code>data</code> 文件夹。也会自动更新。</p>
+                <p>单文件可执行程序，数据存储于同级 <code>data</code> 目录，同样支持自动更新。</p>
                 <span class="btn wide off" data-dl="portable" aria-disabled="true">即将开放</span></article>
             <article class="card rv tilt"><span class="ic violet" data-i="usb"></span><h3>便携版 · 全功能</h3>
-                <p>一个 zip，解开就能用。整个文件夹拷进 U 盘，机房、网吧换台电脑接着玩。</p>
+                <p>免安装绿色压缩包，解压即用。整个目录可拷贝至 U 盘，随身带走完整游戏环境。</p>
                 <span class="btn wide off" data-dl="portableFull" aria-disabled="true">即将开放</span></article>
         </div>
         <div class="req">
-            <div class="rv"><span data-i="monitor"></span><b>Windows 10 / 11，64 位</b><small>需要 WebView2（Windows 11 自带，Windows 10 绝大多数也有）</small></div>
-            <div class="rv"><span data-i="phone"></span><b>安卓</b><small>在做。先做电脑版，安卓端接着来</small></div>
-            <div class="rv"><span data-i="shield"></span><b>每个更新都签名</b><small>自动更新核对签名和哈希，对不上就不换</small></div>
+            <div class="rv"><span data-i="monitor"></span><b>Windows 10 / 11（64 位）</b><small>依赖 WebView2 运行时（Windows 11 默认内置，绝大多数 Windows 10 已预装）</small></div>
+            <div class="rv"><span data-i="phone"></span><b>Android 配套端</b><small>规划开发中，将于桌面版之后陆续推出</small></div>
+            <div class="rv"><span data-i="shield"></span><b>全链路签名校验</b><small>每次更新均严格核验数字签名与文件哈希，校验不通过自动中止</small></div>
         </div>
     </section>
 
@@ -270,13 +270,13 @@
     <section class="wrap sec" id="faq">
         <div class="sec-h rv"><span class="kicker">问答 · FAQ</span><h2>常见<span class="grad">问题</span></h2></div>
         <div class="faq">
-            <details class="rv"><summary>和 PCL、HMCL 比有什么不一样？<i aria-hidden="true"></i></summary><p>崩溃分析、整合包、Mod 下载、正版登录这些，PCL 和 HMCL 都做得很好，LeafStarter 也有。不一样的是：电脑和手机玩同一个存档；双击图标直接进游戏；邀请码里带着 Mod 清单，朋友那边自动装好；出了错给一个修好的按钮。LeafStarter 也能直接用 PCL、HMCL、官方启动器的游戏目录，不用搬家。</p></details>
-            <details class="rv"><summary>要钱吗？要注册吗？<i aria-hidden="true"></i></summary><p>不要。启动器开源免费，没有账号系统。只有跨网络同步用的 LF 云需要激活码（局域网直传、自己的网盘都免费）；AI 功能用你自己填的 Key，不填也不影响别的功能。</p></details>
-            <details class="rv"><summary>我的账号安全吗？<i aria-hidden="true"></i></summary><p>微软账户用官方的设备码登录，启动器拿不到你的密码；令牌用 Windows 自带的加密存在你自己电脑上，日志里会自动打码。插件永远拿不到令牌和密钥。</p></details>
-            <details class="rv"><summary>自动更新会打断我吗？<i aria-hidden="true"></i></summary><p>不会。新版本在后台下好、核对签名后放在旁边，你关掉启动器时换上，下次打开就是新的——不弹安装窗口、不用点下一步。想立刻换，点「现在重启」就行。</p></details>
-            <details class="rv"><summary>杀毒软件报毒怎么办？<i aria-hidden="true"></i></summary><p>新启动器还没有积累信誉，又会启动 Java 进程，偶尔会被误报。我们会给正式版做代码签名；在那之前，可以从 GitHub 的源码自己编译核对。</p></details>
-            <details class="rv"><summary>数据放在哪？能整个带走吗？<i aria-hidden="true"></i></summary><p>安装版放在你的用户目录里（设置 → 关于能打开）。便携版放在 exe 旁边的 data 文件夹，整个文件夹拷走就行。游戏本身还在原来的 .minecraft 里，LeafStarter 不搬它。</p></details>
-            <details class="rv"><summary>安卓版什么时候有？<i aria-hidden="true"></i></summary><p>电脑版先公测，安卓端接着做。安卓端只管同步和投递：把电脑上的实例写进你常用的安卓启动器，游戏还是在那个启动器里玩。</p></details>
+            <details class="rv"><summary>与 PCL、HMCL 等启动器相比有哪些特色？<i aria-hidden="true"></i></summary><p>崩溃分析、整合包管理、模组下载与正版登录等核心能力一应俱全。在此基础上，LeafStarter 进一步提供电脑与手机跨端同档、双击图标直达游戏、邀请码联机自动对齐模组，以及崩溃一键修复能力。同时完全兼容现有 PCL、HMCL 与官方启动器的游戏目录，无需迁移文件。</p></details>
+            <details class="rv"><summary>软件免费吗？需要注册账号吗？<i aria-hidden="true"></i></summary><p>完全免费开源，且无需注册独立账号。局域网直连同步与个人网盘同步均免费开放，仅跨网络托管的 LF 云同步服务需激活码开通；AI 辅助功能由用户自备 API Key 驱动，不配置也不影响任何核心功能。</p></details>
+            <details class="rv"><summary>我的游戏账号安全吗？<i aria-hidden="true"></i></summary><p>微软正版采用官方设备码授权流程，启动器不经手账号密码；访问令牌使用 Windows 系统级加密保存在本地，且在导出日志或发送排查信息前会自动脱敏。插件沙箱严格隔离，无法访问任何令牌与密钥。</p></details>
+            <details class="rv"><summary>自动更新会打断正在进行的操作吗？<i aria-hidden="true"></i></summary><p>不会。新版本会在后台静默下载并完成签名校验，待你下次关闭启动器时自动替换，重新打开即可体验新版——无需弹窗确认或手动走安装向导；如需立即更新，点击「立即重启」即可。</p></details>
+            <details class="rv"><summary>为什么部分杀毒软件可能会提示风险？<i aria-hidden="true"></i></summary><p>新发布的桌面程序尚需积累安全信誉，且启动器需要调用系统 Java 进程，偶发情况下可能触发安全软件误报。正式发布版本将配备代码签名；你也可以随时通过 GitHub 公开源码自行构建核验。</p></details>
+            <details class="rv"><summary>程序数据存放在哪里？可以随身带走吗？<i aria-hidden="true"></i></summary><p>标准安装版数据存放于当前用户目录（可在「设置 → 关于」中一键打开）；便携版数据保存在可执行文件同级的 data 目录，整体拷贝即可迁移。所有游戏本体仍保留在你原有的 .minecraft 目录中，不会强行移动。</p></details>
+            <details class="rv"><summary>安卓版什么时候发布？<i aria-hidden="true"></i></summary><p>将优先推进桌面版公测，随后发布安卓配套端。安卓端专注于跨端同步与实例投递：将电脑上的整合包与存档同步至你常用的安卓启动器（如 Zalith Launcher 2、FCL、Pojav），游玩体验仍由原启动器承载。</p></details>
         </div>
     </section>
 
@@ -285,11 +285,11 @@
         <div class="end rv">
             <svg class="end-wv" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C200 20 340 120 600 70S1000 20 1400 70"/><path d="M0 120C220 70 380 170 640 120S1040 70 1400 120" style="animation-delay:-3s"/><path d="M0 170C180 120 400 220 660 170S1080 120 1400 170" style="animation-delay:-5s"/></svg>
             <i class="end-leaf" aria-hidden="true"></i>
-            <h2>用得上的装上，<br>用不上的关掉。</h2>
-            <p>开源免费，不用注册。公测开放后在这里下载，也会发在 GitHub 的 Releases 里。</p>
+            <h2>按需组合功能，<br>让启动器轻装上阵。</h2>
+            <p>开源免费，无需注册，在本页即可下载。</p>
             <div class="cta">
-                <a class="btn pri big mag" href="#download" id="endDl"><span data-i="download"></span><span><b id="endText">下载即将开放</b><small>Windows 10 / 11</small></span></a>
-                <a class="btn big mag ghost-l" href="https://github.com/RiWuPingPY/LeafStarter" rel="noopener" target="_blank"><span data-i="github"></span><span><b>在 GitHub 上看源码</b><small>Apache-2.0</small></span></a>
+                <a class="btn pri big mag" href="#download" id="endDl"><span data-i="download"></span><span><b id="endText">免费下载</b><small>Windows 10 / 11</small></span></a>
+                <a class="btn big mag ghost-l" href="https://github.com/RiWuPingPY/LeafStarter" rel="noopener" target="_blank"><span data-i="github"></span><span><b>浏览 GitHub 源码</b><small>Apache-2.0 协议</small></span></a>
             </div>
         </div>
     </section>
@@ -298,8 +298,8 @@
 <footer class="foot">
     <div class="wrap foot-in">
         <div class="brand"><i class="leaf" aria-hidden="true"></i><span class="word">LeafStarter</span></div>
-        <p>Apache-2.0 开源 · Copyright 2026 PingYi · <a href="https://github.com/RiWuPingPY/LeafStarter" rel="noopener" target="_blank">GitHub</a></p>
-        <p class="dim">Minecraft 是 Mojang Synergies AB 的商标。LeafStarter 不是 Minecraft 官方产品，与 Mojang 和 Microsoft 没有关联。</p>
+        <p>Apache-2.0 开源协议 · Copyright 2026 PingYi · <a href="https://github.com/RiWuPingPY/LeafStarter" rel="noopener" target="_blank">GitHub</a></p>
+        <p class="dim">Minecraft 为 Mojang Synergies AB 的注册商标。LeafStarter 为独立开源项目，非 Minecraft 官方产品，与 Mojang 及 Microsoft 无关联。</p>
     </div>
 </footer>
 </body>

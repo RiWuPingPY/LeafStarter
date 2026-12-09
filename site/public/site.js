@@ -233,7 +233,7 @@ if (plugs) {
         onCount.textContent = $$('.sw[aria-checked="true"]', plugs).length;
         onCount.classList.remove('tick'); void onCount.offsetWidth; onCount.classList.add('tick');
         if (quiet) return;
-        toast.textContent = `${on ? '已打开' : '已关闭'}「${sw.getAttribute('aria-label')}」`;
+        toast.textContent = `${on ? '已启用' : '已停用'}「${sw.getAttribute('aria-label')}」`;
         toast.classList.add('on');
         clearTimeout(toastT);
         toastT = setTimeout(() => toast.classList.remove('on'), 1800);
@@ -267,7 +267,7 @@ if (plugs) {
 // ---------- 同一个世界：底下的小字轮流说同步了什么 ----------
 const syncText = $('#syncText');
 if (syncText) {
-    const says = ['版本、Mod、配置、存档一起过去', '同一个 Wi-Fi 下直接传', '同步前先留一份历史版本'];
+    const says = ['版本、模组、配置与存档完整同步', '同一局域网直连传输，免服务器中转', '同步前自动创建历史快照，随时可回退'];
     let k = 0;
     setInterval(() => {
         syncText.style.opacity = 0;
@@ -280,12 +280,12 @@ const win = $('#miniWin');
 if (win) {
     const icon = $('#dIcon'), mt = $('#mwTitle'), ms = $('#mwSub'), mb = $('#mwBar');
     const steps = [
-        ['3 秒后启动「和同学的生存」', '按住 Shift 打开界面', 0],
-        ['2 秒后启动「和同学的生存」', '按住 Shift 打开界面', 0],
-        ['1 秒后启动「和同学的生存」', '按住 Shift 打开界面', 0],
-        ['正在检查文件', '1.21.1 · Fabric · 46 个 Mod', 35],
-        ['正在启动 Java 21', '等游戏窗口', 78],
-        ['游戏窗口出来了', '这个小窗自己关掉', 100],
+        ['3 秒后启动「和同学的生存」', '按住 Shift 打开主界面', 0],
+        ['2 秒后启动「和同学的生存」', '按住 Shift 打开主界面', 0],
+        ['1 秒后启动「和同学的生存」', '按住 Shift 打开主界面', 0],
+        ['正在校验游戏文件', '1.21.1 · Fabric · 46 个模组', 35],
+        ['正在启动 Java 21', '等待游戏窗口启动', 78],
+        ['游戏已启动', '浮窗即将自动隐藏', 100],
     ];
     const show = ([t, s, p]) => { mt.textContent = t; ms.textContent = s; mb.style.width = `${p}%`; };
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -412,6 +412,6 @@ fetch('/api/status')
         const h = $('#download h2');
         if (h) h.innerHTML = `下载 <span class="grad">${L.version}</span>`;
         const n = $('#dlNote');
-        if (n) n.textContent = L.notes || '安装版会自动更新；便携版的数据放在旁边的 data 文件夹。';
+        if (n) n.textContent = L.notes || '标准安装版支持自动更新；便携版数据存放于同级 data 目录。';
     })
     .catch(() => {});
