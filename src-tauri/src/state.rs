@@ -23,6 +23,9 @@ pub struct Settings {
     pub net: NetSettings,
     #[serde(default)]
     pub manual_dirs: Vec<String>,
+    /// 用户从左栏移除的自动识别目录（其他启动器的）：扫描时跳过，重新手动添加就回来
+    #[serde(default)]
+    pub hidden_dirs: Vec<String>,
     #[serde(default)]
     pub grants: Vec<SafGrant>,
     /// 双击图标直接启动最近玩的实例（5.2）

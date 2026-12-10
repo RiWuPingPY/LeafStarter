@@ -11,9 +11,9 @@ use crate::game::launchers::{self, SafGrant, Target};
 use crate::state::{err, AppState, CmdResult};
 
 async fn do_scan(app: &AppHandle, state: &AppState) -> Vec<Target> {
-    let (manual, grants) = {
+    let (manual, grants, hidden) = {
         let s = state.settings.lock().unwrap();
-        (s.manual_dirs.clone(), s.grants.clone())
+        (s.manual_dirs.clone(), s.grants.clone(), s.hidden_dirs.clone())
     };
     let targets = if cfg!(target_os = "android") {
         let apps = platform::installed_apps(app).await.unwrap_or_default();
@@ -35,6 +35,7 @@ async fn do_scan(app: &AppHandle, state: &AppState) -> Vec<Target> {
             vec![]
         }
     };
+    let targets = launchers::without_hidden(targets, &hidden);
     *state.targets.lock().unwrap() = targets.clone();
     // 存一份：下次打开先用它画第一屏，扫描放到后台
     let _ = crate::base::util::write_json(&cache_file(state), &serde_json::to_value(&targets).unwrap_or_default());
@@ -71,6 +72,12 @@ pub async fn add_manual_dir(app: AppHandle, state: State<'_, AppState>, path: St
     {
         let mut s = state.settings.lock().unwrap();
         let v = p.to_string_lossy().into_owned();
+        // 以前从列表里移除过的，重新添加就不再跳过（路径按组件比，斜杠方向、大小写不影响）
+        let lv = PathBuf::from(v.to_lowercase());
+        s.hidden_dirs.retain(|h| {
+            let lh = PathBuf::from(h.to_lowercase());
+            lh != lv && lh != lv.join(".minecraft")
+        });
         if !s.manual_dirs.contains(&v) {
             s.manual_dirs.push(v);
         }
@@ -79,15 +86,32 @@ pub async fn add_manual_dir(app: AppHandle, state: State<'_, AppState>, path: St
     Ok(do_scan(&app, &state).await)
 }
 
+/// 从列表里移除一个游戏目录。手动添加的直接删掉记录；自动识别到的（其他启动器的）记下来，以后扫描时跳过。
+/// `trash`：连文件夹一起放进回收站（界面上会先列出里面有几个实例、问清楚）
 #[tauri::command]
-pub async fn remove_target(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<Vec<Target>> {
+pub async fn remove_target(app: AppHandle, state: State<'_, AppState>, id: String, trash: Option<bool>) -> CmdResult<Vec<Target>> {
     let target = state.targets.lock().unwrap().iter().find(|t| t.id == id).cloned();
     if let Some(t) = target {
+        if trash == Some(true) {
+            let running = state.runs.lock().unwrap().values().any(|r| r.key.starts_with(&format!("{id}/")));
+            if running {
+                return Err("这个目录里有游戏正在运行，请先关闭".into());
+            }
+            if t.access != "direct" {
+                return Err("这个目录无法直接删除".into());
+            }
+            let p = PathBuf::from(&t.path);
+            tauri::async_runtime::spawn_blocking(move || crate::instance::to_recycle_bin(&p)).await.map_err(|e| e.to_string())?.map_err(err)?;
+        }
         if let Some(uri) = &t.saf_uri {
             platform::release_tree(&app, uri).await;
         }
         let mut s = state.settings.lock().unwrap();
+        let before = s.manual_dirs.len();
         s.manual_dirs.retain(|d| launchers::target_id(d) != id && !t.path.eq_ignore_ascii_case(d) && !t.path.starts_with(d.as_str()));
+        if s.manual_dirs.len() == before && trash != Some(true) && !s.hidden_dirs.contains(&t.path) {
+            s.hidden_dirs.push(t.path.clone());
+        }
         if let Some(uri) = &t.saf_uri {
             s.grants.retain(|g| &g.uri != uri);
         }
@@ -97,19 +121,19 @@ pub async fn remove_target(app: AppHandle, state: State<'_, AppState>, id: Strin
 }
 
 #[tauri::command]
-pub async fn pick_folder(app: AppHandle) -> CmdResult<Option<String>> {
+pub async fn pick_folder(app: AppHandle, title: Option<String>) -> CmdResult<Option<String>> {
     #[cfg(not(target_os = "android"))]
     {
         use tauri_plugin_dialog::DialogExt;
         let (tx, rx) = tokio::sync::oneshot::channel();
-        app.dialog().file().set_title("选择 .minecraft 文件夹").pick_folder(move |f| {
+        app.dialog().file().set_title(title.as_deref().unwrap_or("选择 .minecraft 文件夹")).pick_folder(move |f| {
             let _ = tx.send(f.map(|p| p.to_string()));
         });
         Ok(rx.await.ok().flatten())
     }
     #[cfg(target_os = "android")]
     {
-        let _ = app;
+        let _ = (app, title);
         Ok(None)
     }
 }

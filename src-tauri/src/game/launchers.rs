@@ -42,6 +42,17 @@ pub struct SafGrant {
     pub label: String,
 }
 
+/// 去掉用户从列表里移除过的目录（按路径比，不分大小写和斜杠方向）
+pub fn without_hidden(mut list: Vec<Target>, hidden: &[String]) -> Vec<Target> {
+    if hidden.is_empty() {
+        return list;
+    }
+    let n = |s: &str| s.replace('\\', "/").trim_end_matches('/').to_lowercase();
+    let hidden: Vec<String> = hidden.iter().map(|h| n(h)).collect();
+    list.retain(|t| !hidden.contains(&n(&t.path)));
+    list
+}
+
 pub fn target_id(s: &str) -> String {
     // FNV-1a，够用来做稳定的短 id
     let mut h: u64 = 0xcbf29ce484222325;

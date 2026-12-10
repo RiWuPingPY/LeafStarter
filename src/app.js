@@ -19,6 +19,7 @@ import { createPluginHost } from './plugins-real.js';
 import { createMp as createMpReal, mpJoinDrawer } from './mp-real.js';
 import { createUpdate, realAboutDrawer, aboutInput } from './update-real.js';
 import { createNotice } from './notice-real.js';
+import { createRail, ORG, PICK, renameId } from './rail.js';
 import { realPluginsView, plugConsentDrawer } from './views/plugins-real.js';
 import { srvAddDrawer, panelAddDrawer, srvConsoleDrawer, srvCfgDrawer } from './views/server-real.js';
 import { createWorld } from './world.js';
@@ -189,6 +190,14 @@ function paintRail() {
     const top = list.scrollTop;
     withFocus(() => { list.innerHTML = railHTML(ctx()); });
     list.scrollTop = top;
+    // 多选时底部的批量操作条
+    const b = $('#railBatch');
+    if (b) {
+        const h = rail.batchHTML();
+        b.innerHTML = h;
+        b.hidden = !h;
+    }
+    $('#app').classList.toggle('rail-picking', PICK.size > 0);
     placeRailSel(false);
 }
 
@@ -198,6 +207,9 @@ function markSelected() {
         b.classList.toggle('sel', on);
         b.setAttribute('aria-selected', on);
     });
+    // 折叠起来的目录：选中的实例在里面就把目录名标出来
+    const dir = byId(S.inst)?.dir;
+    $$('#railList .gblock').forEach((g) => g.querySelector('.group')?.classList.toggle('has-sel', g.classList.contains('closed') && g.dataset.dir === dir));
     placeRailSel(true);
 }
 
@@ -231,6 +243,7 @@ const scroller = () => $('#view .body') || $('#view .page');
 const scrollKey = () => (S.page === 'home' ? `home:${S.inst}:${S.tab}` : S.page);
 // anim：切页、换实例时给内容一个进场；数据变了原地重画时不播
 function paintView(anim) {
+    if (S.page !== 'home') viewPending = null;
     const sc = scroller();
     if (sc && lastScrollKey) scrolls.set(lastScrollKey, sc.scrollTop);
     const c = ctx();
@@ -239,6 +252,13 @@ function paintView(anim) {
     withFocus(() => {
         v.innerHTML = S.page === 'home' ? instanceView(c) : S.page === 'download' ? downloadView(c) : S.page === 'tasks' ? tasksView(c) : S.page === 'skin' ? skinView(c) : S.page === 'plugins' ? (REAL ? realPluginsView(c) : pluginsView(c)) : settingsView(c);
     });
+    if (S.page === 'home') {
+        // 记下画进去的内容，之后数据通知来了内容没变就不再重画
+        const b = $('#body');
+        if (b) b._html = tabBody(c);
+        const t = $('#tabs');
+        if (t && c.inst) t._html = tabsHTML(c);
+    }
     if (anim) {
         void v.offsetWidth;
         v.classList.add('enter');
@@ -253,12 +273,16 @@ function paintView(anim) {
     if (box) box.scrollTop = box.scrollHeight;
 }
 
-// 只换实例页标签下面那块（联机、二分这些会频繁变的东西），头图和标签栏不动
+// 只换实例页标签下面那块（联机、二分这些会频繁变的东西），头图和标签栏不动。
+// 内容和上次画的一样就不动（读完 Mod 信息、图标、存档名会接连来好几次通知，多半什么都没变）
 function paintBody() {
     const body = $('#body');
-    if (S.page !== 'home' || !body) return;
+    if (S.page !== 'home' || !body || viewPending) return;
+    const html = tabBody(ctx());
+    if (html === body._html) return;
     const top = body.scrollTop;
-    withFocus(() => { body.innerHTML = tabBody(ctx()); });
+    withFocus(() => { body.innerHTML = html; });
+    body._html = html;
     body.scrollTop = top;
     paintScenes(false);
 }
@@ -266,8 +290,11 @@ function paintBody() {
 // 标签上的数字、小圆点（房间开着、正在开服）
 function paintTabs() {
     const t = $('#tabs');
-    if (S.page !== 'home' || !t || !cur()) return;
-    withFocus(() => { t.innerHTML = tabsHTML(ctx()) + '<i class="ind" id="tabInd" aria-hidden="true"></i>'; });
+    if (S.page !== 'home' || !t || !cur() || viewPending) return;
+    const html = tabsHTML(ctx());
+    if (html === t._html) return;
+    withFocus(() => { t.innerHTML = html + '<i class="ind" id="tabInd" aria-hidden="true"></i>'; });
+    t._html = html;
     placeInd($('#tabInd'), $('#tabs .on'), false);
 }
 
@@ -340,6 +367,7 @@ function goPage(p) {
 }
 
 function setTab(t) {
+    S.hl = null;
     const stay = S.page === 'home' && $('#tabs');
     S.tab = t;
     if (REAL && t === 'servers') servers?.enter();
@@ -368,19 +396,33 @@ function setTab(t) {
     if (box) box.scrollTop = box.scrollHeight;
 }
 
-// 只换选中的实例，不换页面（下载页里「装到」会跟着变）
+// 只换选中的实例，不换页面（下载页里「装到」会跟着变）。
+// 还没读过的实例：先等它读完（本机读文件一般零点几秒）再画一次，不先画「正在加载」马上又整块换掉
+let viewPending = null;
 function select(id) {
     if (!id || id === S.inst) return;
+    S.hl = null;
     S.inst = id;
     S.modQ = '';
     world.reset();
     save();
     markSelected();
     if (REAL && S.tab === 'servers') servers?.enter();
-    if (S.page === 'home') paintView('inst');
-    else if (S.page === 'download' && !S.dl.target) paintDl();
+    const loading = ensureDetails(cur());
+    if (S.page === 'home') {
+        if (loading) {
+            viewPending = id;
+            Promise.race([loading, new Promise((r) => setTimeout(r, 220))]).then(() => {
+                if (viewPending !== id) return;
+                viewPending = null;
+                if (S.page === 'home' && S.inst === id) paintView('inst');
+            });
+        } else {
+            viewPending = null;
+            paintView('inst');
+        }
+    } else if (S.page === 'download' && !S.dl.target) paintDl();
     paintLaunch();
-    ensureDetails(cur());
 }
 
 function selectGo(id) {
@@ -720,12 +762,21 @@ function openPop(anchor, html, place) {
     const r = anchor.getBoundingClientRect();
     const el = document.createElement('div');
     el.className = 'pop';
+    // 右键菜单、目录操作这类短菜单：行矮一些、窄一些
+    if (place === 'at' || place?.startsWith('menu')) el.classList.add('menu');
     el.innerHTML = html;
     app.append(el);
     if (place === 'above') {
         el.style.left = `${r.left - ar.left}px`;
         el.style.width = `${r.width}px`;
         el.style.bottom = `${ar.bottom - r.top + 6}px`;
+    } else if (place === 'menu-above') {
+        el.style.left = `${Math.max(8, Math.min(r.left - ar.left, ar.width - el.offsetWidth - 8))}px`;
+        el.style.bottom = `${ar.bottom - r.top + 6}px`;
+    } else if (place === 'at') {
+        // 贴着鼠标：右边、下面放不下就往回收
+        el.style.left = `${Math.max(8, Math.min(r.left - ar.left, ar.width - el.offsetWidth - 8))}px`;
+        el.style.top = `${Math.max(8, Math.min(r.top - ar.top, ar.height - el.offsetHeight - 8))}px`;
     } else {
         const w = el.offsetWidth;
         el.style.left = `${Math.max(8, Math.min(r.right - ar.left - w, ar.width - w - 8))}px`;
@@ -745,6 +796,11 @@ function openPop(anchor, html, place) {
 }
 
 const popAnchor = () => pop?.anchor;
+// 右键菜单：没有按钮可以挂，挂在鼠标的位置上
+function openPopAt(x, y, html) {
+    const at = { getBoundingClientRect: () => new DOMRect(x, y, 0, 0), contains: () => false, isConnected: false, focus() {} };
+    openPop(at, html, 'at');
+}
 function closePop(refocus = true) {
     if (!pop) return false;
     pop.el.remove();
@@ -1248,6 +1304,14 @@ if (REAL) {
     real.R.mcpLog = agent.A.mcpLog;
     Object.assign(DRAWERS, { srvadd: srvAddDrawer, paneladd: panelAddDrawer, srvcon: srvConsoleDrawer, srvcfg: srvCfgDrawer, worldtool: worldToolDrawer, edmaker: edMakerDrawer, plugconsent: plugConsentDrawer, mpjoin: mpJoinDrawer, about: realAboutDrawer });
 }
+Object.assign(api, {
+    select, openPopAt, DIRS,
+    visibleIds: () => visibleIds(ctx()),
+    applyTargets: (t) => real.applyTargets(t),
+    afterTargets: () => afterTargets(),
+    realRescan: (msg) => realRescan(msg),
+});
+const rail = createRail(api);
 const world = createWorld(api);
 const skin = createSkin(api);
 const tools = createTools(api);
@@ -1257,7 +1321,8 @@ api.mp = mp;
 api.agent = agent;
 
 const ACT = {
-    sel: (el) => selectGo(el.dataset.id),
+    // Ctrl / Shift 点、多选模式下点：勾选，不切换
+    sel: (el, e) => rail.pickClick(el, e) || selectGo(el.dataset.id),
     tab: (el) => setTab(el.dataset.tab),
     rail: () => toggleRail(),
     pal: () => openPalette(),
@@ -1352,7 +1417,7 @@ const ACT = {
         navigator.clipboard?.writeText(text).then(() => toast('配置已复制，可粘贴至 AI 客户端的 MCP 设置'), () => toast('无法访问剪贴板，请选中文字后按 Ctrl+C 复制'));
     },
 };
-Object.assign(ACT, mp.actions, fix.actions, agent.actions, world.actions, skin.actions, tools.actions, aisrc.actions, plugins.actions);
+Object.assign(ACT, mp.actions, fix.actions, agent.actions, world.actions, skin.actions, tools.actions, aisrc.actions, plugins.actions, rail.actions);
 ACT['pop-close'] = () => closePop();
 ACT['plug-fix'] = () => fixGlimmer(cur());
 ACT['dist-export'] = (el) => openPop(el, `<div class="pop-h">定制包（预览）</div><p class="pop-note big">将此配置与作者签名保存为 <span class="mono">${esc(S.dist.name)}.lsdist</span>，放置于 LeafStarter.exe 同级目录即可生效。</p><pre class="diff mono" id="distJson">${esc(distJSON(ctx()))}</pre><div class="pop-act"><button type="button" class="btn sm" data-act="dist-copy">${icon('copy', 13)}复制</button></div>`, 'below');
@@ -1383,23 +1448,26 @@ async function mgDo(i, fn, ok) {
     ensureDetails(i);
 }
 
-// 实例的 Mod、存档：选中时才去读
+// 实例的 Mod、存档：选中时才去读。在读就返回那次读取，选中时用来等它读完再画
 function ensureDetails(i) {
-    if (!REAL || !i?.real || i.loaded || i.loading || i.installing) return;
-    i.loading = true;
-    real.loadDetails(i)
+    if (!REAL || !i?.real || i.installing) return null;
+    if (i.loading) return i.loading;
+    if (i.loaded) return null;
+    i.loading = real.loadDetails(i)
         .catch((e) => { i.loadError = String(e); })
         .finally(() => {
-            i.loading = false;
-            if (S.page === 'home' && S.inst === i.id) {
+            i.loading = null;
+            if (S.page === 'home' && S.inst === i.id && viewPending !== i.id) {
                 paintTabs();
                 paintBody();
             }
         });
+    return i.loading;
 }
 
-// 扫描结果变了：实例还在就留着选中，不在了就选第一个
+// 扫描结果变了：实例还在就留着选中，不在了就选第一个（转移走的跟到新目录里）
 function afterTargets() {
+    rail.afterScan();
     if (!byId(S.inst)) S.inst = INSTANCES[0]?.id || null;
     save();
     paintRail();
@@ -1500,12 +1568,16 @@ function onLaunchState(p) {
     refresh(p.key, ended || r.phase !== prev);
 }
 
+// 进了单人世界或连上了服务器：Mod 都加载好了，「可能缺少前置」是误报
+const JOINED = /Starting integrated minecraft server|Preparing spawn area|Connecting to .+, \d+/;
+
 // 游戏日志：存进运行记录；正看着「日志」标签就原地刷新
 function onGameLog(p) {
     const r = RUN.get(p.key);
     const i = byId(p.key);
     const list = r ? r.log : i ? (i.lastLog ||= []) : null;
     if (!list) return;
+    if (i?.missingDeps?.length && p.lines.some((l) => JOINED.test(l)) && real.depsOk(i) && S.inst === i.id) paintBody();
     list.push(...p.lines);
     if (list.length > 5000) list.splice(0, list.length - 5000);
     if (S.page === 'home' && S.inst === p.key && S.tab === 'logs') {
@@ -1988,6 +2060,7 @@ if (REAL) {
             try {
                 const n = await real.invoke('rename_instance', { dir: i.dir, name: i.name, newName: name });
                 S.inst = `${i.dir}/${n}`;
+                renameId(i.id, S.inst);
                 await realRescan(`已重命名为「${n}」`);
             } catch (e) {
                 toast(String(e));
@@ -2380,9 +2453,46 @@ if (REAL) {
                 toast(String(e));
             }
         },
+        // 从概览的「添加优化包」过来：滚到「性能优化包」那块并高亮，不然落在设置页顶上找不着
+        // 补全前置：后端在 Modrinth 上找对应项目，确认后作为一个任务装进去
+        'deps-fix': async () => {
+            const i = cur();
+            if (!i || i.depsBusy) return;
+            i.depsBusy = true;
+            paintBody();
+            let r = null;
+            try {
+                r = await real.invoke('deps_plan', { dir: i.dir, name: i.name });
+            } catch (e) {
+                toast(String(e));
+            }
+            i.depsBusy = false;
+            if (cur() === i) paintBody();
+            if (!r) return;
+            const miss = r.unresolved.length ? `以下前置未能自动找到，需在「下载」页搜索或手动安装：${r.unresolved.join('、')}` : '';
+            if (!r.items.length) return toast(miss || '没有需要补全的前置', { ms: 8000 });
+            const names = r.items.map((x) => x.title || x.project).join('、');
+            if (!(await ask(`将为「${i.name}」安装 ${r.items.length} 个前置：${names}。${miss ? `
+${miss}` : ''}`, { ok: '安装' }))) return;
+            try {
+                await real.invoke('content_install', { dir: i.dir, name: i.name, kind: 'mod', items: r.items });
+                toast('正在安装前置，可在「任务」页查看进度');
+            } catch (e) {
+                toast(String(e));
+            }
+        },
+        'deps-ignore': () => {
+            const i = cur();
+            if (i && real.depsOk(i)) {
+                paintBody();
+                toast('已忽略，以后不再提示这几个前置');
+            }
+        },
         'perf-open': () => {
             setTab('config');
+            S.hl = 'perf';
             ACT['perf-load']();
+            requestAnimationFrame(() => $('#perfPack')?.scrollIntoView({ block: 'center', behavior: S.motion === 'full' ? 'smooth' : 'auto' }));
         },
         'gpu-high': () => saveCfg({ dataset: { rcfg: 'gpu' }, checked: true, value: '' }).then(() => paintBody()),
         'mem-auto': (el) => el.getAttribute('aria-pressed') !== 'true' && saveCfg({ dataset: { rcfg: 'memory' }, value: '' }).then(() => paintBody()),
@@ -2530,7 +2640,7 @@ if (REAL) {
         },
     });
     // AI 助手和设置里的 AI 源、MCP（M9）；常驻服务器（M10）
-    Object.assign(ACT, agent.actions, aiSet.actions, servers.actions, skin.actions, wtool.actions, edition.actions, plug.actions, mpr.actions, upd.actions);
+    Object.assign(ACT, agent.actions, aiSet.actions, servers.actions, skin.actions, wtool.actions, edition.actions, plug.actions, mpr.actions, upd.actions, rail.actions);
 }
 
 // 每个 Mod 的中文情况（M11）
@@ -2708,6 +2818,13 @@ $('#palInput').addEventListener('keydown', (e) => {
 
 const typing = (el) => !!el && ((el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(el.type)) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 
+// 不弹网页自带的右键菜单（返回、刷新、另存为……）。输入框里、选中了文字时留着，复制粘贴还要用；
+// 自己做了右键菜单的地方（左栏）在它们的处理里已经拦下了
+document.addEventListener('contextmenu', (e) => {
+    if (e.defaultPrevented || typing(e.target) || String(window.getSelection() || '').trim()) return;
+    e.preventDefault();
+});
+
 document.addEventListener('keydown', (e) => {
     if (!$('#palette').hidden) return;
     if (REAL && servers.keydown(e)) return;
@@ -2718,8 +2835,17 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         return openPalette();
     }
+    if (mod && key === 'b' && !typing(a)) {
+        e.preventDefault();
+        return rail.setMini(!ORG.mini);
+    }
     if (e.key === 'Escape') {
         if (closePop() || cancelDirect() || mp.closeAsk() || closeDrawer() || agent.close()) return e.preventDefault();
+        if (PICK.size) {
+            PICK.clear();
+            paintRail();
+            return e.preventDefault();
+        }
         if (a?.id === 'railFilter') {
             e.preventDefault();
             if (S.filter) {
@@ -2868,7 +2994,10 @@ if (REAL) applyEdition(api);
 plugins.applyLook();
 paintTop();
 placeInd($('#navInd'), $(`#pages [data-page="${S.page}"]`), false);
+rail.applyMini();
 paintRail();
+rail.bindDrag();
+$('#railList').addEventListener('contextmenu', (e) => rail.onContext(e));
 paintAcct();
 paintView('page');
 paintLaunch(true);

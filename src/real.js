@@ -4,6 +4,7 @@
 import { DIRS, INSTANCES, ACCOUNTS, JAVAS, VERSIONS, TASKS, hue, javaNeedOf, setLoaderSource } from './data.js';
 import { store } from './ui.js';
 import { skinFace } from './scene.js';
+import { ORG } from './rail.js';
 
 const T = window.__TAURI__;
 export const REAL = !!T;
@@ -119,7 +120,7 @@ function instFrom(t, v) {
 export function applyTargets(targets) {
     R.targets = targets;
     const old = new Map(INSTANCES.filter((i) => i.real).map((i) => [i.id, i]));
-    replace(DIRS, targets.map((t) => ({ id: t.id, name: t.launcher, path: t.path, exe: t.exe || null, kind: t.kind, access: t.access, manual: t.manual, count: (t.versions || []).length })));
+    replace(DIRS, targets.map((t) => ({ id: t.id, name: ORG.names[t.id] || t.launcher, launcher: t.launcher, path: t.path, exe: t.exe || null, kind: t.kind, access: t.access, manual: t.manual, count: (t.versions || []).length })));
     const list = [];
     for (const t of targets) {
         for (const v of t.versions || []) {
@@ -153,8 +154,10 @@ export async function loadDetails(i) {
     i.cfgReal = await invoke('instance_config', { dir: i.dir, name: i.name }).catch(() => ({}));
     i.loaded = true;
     i.loadError = '';
-    loadModMeta(i);
+    // Mod 元数据（缺前置提示要用）多半一下就读完：稍等它一会儿，第一次画就带上，不用画完再补一遍
+    const meta = loadModMeta(i);
     loadWorldInfo(i);
+    await Promise.race([meta, new Promise((r) => setTimeout(r, 160))]);
     // 没有这次的日志时，读游戏目录里上次留下的 latest.log
     if (!i.lastLog) {
         invoke('latest_log', { dir: i.dir, name: i.name }).then((r) => {
@@ -167,8 +170,14 @@ export async function loadDetails(i) {
     i.link = await invoke('lan_link', { dir: i.dir, name: i.name }).catch(() => null);
 }
 
-// Mod 文件里的元数据：真名字、版本、作者、前置、链接；顺便查缺了哪些前置
-async function loadModMeta(i) {
+// Mod 文件里的元数据：真名字、版本、作者、前置、链接；顺便查缺了哪些前置。
+// 返回的是读元数据那一步（图标在后面接着读，不用等）
+function loadModMeta(i) {
+    const meta = readModMeta(i);
+    meta.then(() => loadModIcons(i));
+    return meta;
+}
+async function readModMeta(i) {
     try {
         const r = await invoke('instance_mods', { dir: i.dir, name: i.name });
         const by = new Map(r.mods.map((m) => [m.file, m]));
@@ -178,12 +187,30 @@ async function loadModMeta(i) {
             m.meta = meta;
             if (meta.name) m.name = meta.name;
             if (meta.version && !meta.version.includes('${')) m.ver = meta.version;
-            m.missing = r.missing.filter(([f]) => f === m.file).map(([, d]) => d);
         }
-        i.missingDeps = r.missing;
+        i.missingAll = r.missing;
+        applyDepOk(i);
         hooks.changed('mods', i);
     } catch {}
-    // 图标：第一次要翻 jar，之后走缓存
+}
+
+// 「可能缺少前置」是按 Mod 文件里写的依赖推出来的，会有误报：游戏正常进了世界、或者用户点了忽略，
+// 就记下这几个其实不缺，以后不再提示（换了 Mod 又缺了别的，照样提示）
+function applyDepOk(i) {
+    const ok = new Set(store.get('depOk', {})[i.id] || []);
+    i.missingDeps = (i.missingAll || []).filter(([, d]) => !ok.has(d));
+    for (const m of i.mods) m.missing = i.missingDeps.filter(([f]) => f === m.file).map(([, d]) => d);
+}
+export function depsOk(i) {
+    if (!i?.missingDeps?.length) return false;
+    const all = store.get('depOk', {});
+    all[i.id] = [...new Set([...(all[i.id] || []), ...i.missingDeps.map(([, d]) => d)])];
+    store.set('depOk', all);
+    applyDepOk(i);
+    return true;
+}
+// 图标：第一次要翻 jar，之后走缓存
+async function loadModIcons(i) {
     try {
         const icons = await invoke('mod_icons', { dir: i.dir, name: i.name });
         for (const m of i.mods) m.icon = icons[m.file] || icons[m.file.replace(/\.disabled$/, '')] || null;

@@ -10,6 +10,7 @@
 <link rel="modulepreload" href="ui.js">
 <link rel="modulepreload" href="icons.js">
 <link rel="modulepreload" href="views/shell.js">
+<link rel="modulepreload" href="rail.js">
 <link rel="modulepreload" href="views/instance.js">
 <link rel="modulepreload" href="views/multiplayer.js">
 <link rel="modulepreload" href="views/fix.js">
@@ -67,10 +68,12 @@
 
     <aside class="rail" id="rail" aria-label="我的实例">
         <div class="rail-head">
+            <button type="button" class="iconbtn rail-mini-btn" id="railMini" data-act="rail-mini" title="收起侧栏（Ctrl B）" aria-label="收起侧栏"><span data-ic="sidebar"></span></button>
             <label class="filter" for="railFilter"><span data-ic="search" data-size="14"></span><input id="railFilter" type="text" placeholder="筛选实例" autocomplete="off"><kbd>/</kbd></label>
             <button type="button" class="iconbtn" data-act="new-inst" title="新建实例" aria-label="新建实例"><span data-ic="plus"></span></button>
         </div>
-        <div class="rail-list" id="railList" role="listbox" aria-label="实例"></div>
+        <div class="rail-list" id="railList" role="listbox" aria-label="实例" aria-multiselectable="true"></div>
+        <div class="rail-batch" id="railBatch" hidden></div>
         <div class="acct-wrap"><button type="button" class="acct" id="acct" data-act="acct" aria-label="切换账户"></button></div>
     </aside>
 

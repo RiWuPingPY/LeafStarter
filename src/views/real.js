@@ -28,7 +28,7 @@ export function realOverview(c) {
         ? `<section class="card"><h3>${ico('amber', 'package')}Mod${chip('', '原版')}</h3><p>原版实例不支持安装 Mod</p></section>`
         : `<section class="card"><h3>${ico('amber', 'package')}Mod${loading ? '' : chip(off ? 'warn' : 'ok', off ? `${off} 个已禁用` : '全部启用')}</h3>
             <p>${loading ? '正在加载…' : i.mods.length ? `共 ${i.mods.length} 个` : '暂无 Mod'}</p>
-            ${i.missingDeps?.length ? `<p class="callout warn">${icon('alert', 14)}<span>可能缺少前置：${esc([...new Set(i.missingDeps.map(([, d]) => d))].slice(0, 4).join('、'))}${i.missingDeps.length > 4 ? ' 等' : ''}</span></p>` : ''}
+            ${i.missingDeps?.length ? depsCallout(i) : ''}
             <div class="actions"><button type="button" class="btn" data-act="tab" data-tab="mods">${icon('list')}管理 Mod</button><button type="button" class="btn" data-act="folder" data-v="mods">${icon('folder')}mods 目录</button></div></section>`;
     const worlds = i.worlds.slice(0, 3);
     const worldCard = `<section class="card"><h3>${ico('sky', 'globe')}存档${loading ? '' : chip('', `${i.worlds.length} 个`)}</h3>
@@ -48,6 +48,13 @@ export function realOverview(c) {
         <button type="button" class="btn ghost danger" data-act="inst-del"${busy ? ' disabled' : ''}>${icon('trash')}删除</button>
     </div>
     <div class="grid2">${packCard(c, i)}${modCard}${perfCard(c, i)}${gpuCard(c, i)}${zhCard(c, i)}${worldCard}${c.plugOff('sync') ? '' : syncCard(c, i)}${howCard}</div>`;
+}
+
+// 可能缺少前置：能一键补全；正常进过世界就说明不缺，会自动消失
+function depsCallout(i) {
+    const ids = [...new Set(i.missingDeps.map(([, d]) => d))];
+    return `<div class="callout warn deps">${icon('alert', 14)}<span>可能缺少前置：${esc(ids.slice(0, 4).join('、'))}${ids.length > 4 ? ' 等' : ''}</span>
+        <span class="acts"><button type="button" class="btn sm pri" data-act="deps-fix"${i.depsBusy ? ' disabled' : ''}>${i.depsBusy ? '正在查找…' : '补全'}</button><button type="button" class="btn sm ghost" data-act="deps-ignore" title="不再提示这几个前置">忽略</button></span></div>`;
 }
 
 // ---------- 概览的状态卡：一眼看状态，能直接点（照概念版） ----------
@@ -775,8 +782,7 @@ function perfPanel(c) {
         ${sw('gpu', g.gpuHigh, '优先使用独立显卡', two ? '避免笔记本游戏默认运行在核显上' : '当前仅检测到单块显卡')}
         ${sw('prio', g.priorityHigh, '提高进程优先级', '')}
         ${sw('throttle', g.noThrottle, '后台保持全速运行', '')}
-        <h3 class="sub">性能优化包</h3>
-        
-        ${pack}
+        <div class="hl-box${c.S.hl === 'perf' ? ' hl' : ''}" id="perfPack"><h3 class="sub">性能优化包</h3>
+        ${pack}</div>
     </section>`;
 }

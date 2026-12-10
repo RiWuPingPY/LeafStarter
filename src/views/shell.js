@@ -1,35 +1,59 @@
 // 外壳：左栏实例列表、账户、启动按钮。启动按钮在任何页面都在同一个位置
 import { esc, block, head, clock } from '../ui.js';
 import { icon } from '../icons.js';
+import { ORG, PICK, dirName, sortDirs, sortInsts } from '../rail.js';
 
 const match = (i, q) => `${i.name} ${i.mc} ${i.loader || '原版'}`.toLowerCase().includes(q);
 // 定制版预览时左栏只有定制包带来的实例
 const pool = (c) => c.INSTANCES.filter((i) => !!i.distro === !!c.S.distOn);
 
+// 按显示顺序分好组：置顶、拖过的顺序；筛选时只留对得上的，折叠的目录筛选时也展开
+function groups(c) {
+    const q = c.S.filter.trim().toLowerCase();
+    return sortDirs(c.DIRS)
+        .map((d) => ({ d, list: sortInsts(d.id, pool(c).filter((i) => i.dir === d.id && (!q || match(i, q)))), closed: !q && ORG.closed.includes(d.id) }))
+        // 自己加的空目录也显示（刚新建的，好往里放实例）；筛选时只看有结果的
+        .filter((g) => g.list.length || (!q && g.d.manual));
+}
+
 // 左栏当前看得见的实例，按显示顺序（列表顺序不随游玩时间变，位置好记）
 export function visibleIds(c) {
-    const q = c.S.filter.trim().toLowerCase();
-    return c.DIRS.flatMap((d) => pool(c).filter((i) => i.dir === d.id && (!q || match(i, q))).map((i) => i.id));
+    return groups(c).flatMap((g) => (g.closed ? [] : g.list.map((i) => i.id)));
 }
 
 export function railHTML(c) {
-    const q = c.S.filter.trim().toLowerCase();
-    const groups = c.DIRS
-        .map((d) => ({ d, list: pool(c).filter((i) => i.dir === d.id && (!q || match(i, q))) }))
-        .filter((g) => g.list.length);
-    if (!groups.length) return `<p class="rail-empty">未找到「${esc(c.S.filter)}」，按 <kbd>Esc</kbd> 清空筛选。</p>`;
+    const q = c.S.filter.trim();
+    const gs = groups(c);
+    if (!gs.length) {
+        return q ? `<p class="rail-empty">未找到「${esc(c.S.filter)}」，按 <kbd>Esc</kbd> 清空筛选。</p>`
+            : `<p class="rail-empty">暂无实例，点击上方 ＋ 新建。</p>${newDirRow(c)}`;
+    }
     // 选中的高亮是单独一层，换实例时它滑过去，列表项本身不动
-    return '<i class="rail-sel" id="railSel" aria-hidden="true"></i>' + groups
-        .map(({ d, list }) => `<div class="group" title="${esc(d.path)}"><span>${esc(d.name)}</span><span>${list.length}</span></div>` + list.map((i) => itemHTML(i, c)).join(''))
-        .join('');
+    return '<i class="rail-sel" id="railSel" aria-hidden="true"></i>' + gs.map((g) => groupHTML(g, c)).join('') + (q ? '' : newDirRow(c));
+}
+
+const newDirRow = (c) => (c.real ? `<button type="button" class="g-new" data-act="dir-new" title="选择或新建一个文件夹，作为新的实例目录">${icon('folderPlus', 14)}<span>新建实例目录</span></button>` : '');
+
+function groupHTML({ d, list, closed }, c) {
+    const pinned = ORG.pinDirs.includes(d.id);
+    const picked = PICK.has('dir:' + d.id);
+    const hasSel = closed && list.some((i) => i.id === c.S.inst);
+    const body = closed ? '' : list.length ? list.map((i) => itemHTML(i, c)).join('') : '<p class="g-empty">暂无实例，可将实例拖到这里</p>';
+    return `<div class="gblock${closed ? ' closed' : ''}" data-dir="${esc(d.id)}">
+        <div class="group${picked ? ' pick' : ''}${hasSel ? ' has-sel' : ''}" data-act="grp" data-id="${esc(d.id)}" role="button" aria-expanded="${!closed}" title="${ORG.mini ? `${esc(dirName(d))}&#10;` : ''}${esc(d.path)}">
+            <span class="gchk" aria-hidden="true">${icon('check', 11)}</span>${icon('chevron', 12)}<span class="gn">${esc(dirName(d))}</span>${pinned ? `<span class="gpin" title="已置顶">${icon('pin', 11)}</span>` : ''}<span class="gc">${list.length}</span>
+            <button type="button" class="gm" data-act="grp-menu" data-id="${esc(d.id)}" aria-label="目录操作" title="更多操作">${icon('more', 15)}</button>
+        </div>${body}</div>`;
 }
 
 function itemHTML(i, c) {
     const sel = i.id === c.S.inst;
-    return `<button type="button" class="item${sel ? ' sel' : ''}" data-act="sel" data-id="${i.id}" role="option" aria-selected="${sel}">
-        ${block(i.block, 32)}
-        <span class="tx"><span class="nm">${esc(i.name)}</span><span class="sb">${esc(i.mc)} · ${i.loader ? esc(i.loader) : '原版'}</span></span>
-        <span class="st" data-st="${i.id}">${railStatus(i, c)}</span>
+    const picked = PICK.has(i.id);
+    const pinned = ORG.pins.includes(i.id);
+    return `<button type="button" class="item${sel ? ' sel' : ''}${picked ? ' pick' : ''}" data-act="sel" data-id="${esc(i.id)}" role="option" aria-selected="${sel}"${ORG.mini ? ` title="${esc(i.name)} · ${esc(i.mc)}"` : ''}>
+        <span class="ichk" aria-hidden="true">${icon('check', 12)}</span>${block(i.block, 32)}
+        <span class="tx"><span class="nm">${pinned ? `<span class="ipin" title="已置顶">${icon('pin', 11)}</span>` : ''}${esc(i.name)}</span><span class="sb">${esc(i.mc)} · ${i.loader ? esc(i.loader) : '原版'}</span></span>
+        <span class="st" data-st="${esc(i.id)}">${railStatus(i, c)}</span>
     </button>`;
 }
 

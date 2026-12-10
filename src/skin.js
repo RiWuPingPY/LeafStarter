@@ -295,7 +295,7 @@ export function rigHTML(slim) {
 // ---------- 控制器 ----------
 export function createSkin(api) {
     const { S } = api;
-    const K = { tool: 'brush', color: '#6D4ED6', layer: 0, part: 'all', mirror: true, slim: false, outer: true, pose: 'stand', ry: -28, rx: -10, route: 'draw', gen: null, busy: false, undo: [], hist: [], uploaded: 0, refs: [] };
+    const K = { tool: 'brush', color: '#6D4ED6', layer: 0, part: 'all', mirror: true, slim: false, outer: true, pose: 'stand', tab: 'edit', ry: -28, rx: -10, route: 'draw', gen: null, busy: false, undo: [], hist: [], uploaded: 0, refs: [] };
     S.skin = K;
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
@@ -480,9 +480,13 @@ export function createSkin(api) {
         ed.addEventListener('pointerup', end);
         ed.addEventListener('pointercancel', end);
         ed.addEventListener('pointerleave', () => { if (hover) hover.textContent = '将鼠标移至像素格可查看对应部位'; });
+    }
 
-        // 3D 预览：拖着转
+    // 3D 预览、导入、参考图：和画布分开绑，画布只在「手绘编辑」标签里，这些在哪个标签都要能用
+    function bindRest() {
         const st = $('#skinStage');
+        if (!st || st.dataset.bound) return;
+        st.dataset.bound = '1';
         let rot = null;
         st?.addEventListener('pointerdown', (e) => {
             rot = { x: e.clientX, y: e.clientY, ry: K.ry, rx: K.rx };
@@ -521,6 +525,7 @@ export function createSkin(api) {
         ensure();
         if (REAL) loadProfile();
         bindEditor();
+        bindRest();
         paintMask();
         turn();
         const ed = $('#skinCv');
@@ -682,6 +687,8 @@ export function createSkin(api) {
         const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
         if (!files.length) return;
         e.preventDefault();
+        // 参考图在「AI 生成」标签里，粘贴时不在那就切过去，不然看不到加上了
+        K.tab = 'ai';
         addRefs(files);
     });
 
@@ -853,9 +860,21 @@ export function createSkin(api) {
                 api.paintView();
                 toast(slim ? '已切换为 Alex 纤细体型（手臂宽 3 像素）' : '已切换为 Steve 经典体型（手臂宽 4 像素）');
             },
+            // 只换动作，不重画整页：重画时模型会先转回正面再转回来
             'sk-pose': (el) => {
                 K.pose = el.dataset.v;
+                $('#skinTurn > div')?.classList.toggle('walk', K.pose === 'walk');
+                el.parentElement?.querySelectorAll('button').forEach((b) => {
+                    const on = b.dataset.v === K.pose;
+                    b.classList.toggle('on', on);
+                    b.setAttribute('aria-pressed', on);
+                });
+            },
+            'sk-tab': (el) => {
+                if (K.tab === el.dataset.v) return;
+                K.tab = el.dataset.v;
                 api.paintView();
+                if (K.tab === 'ai') $('#skinDesc')?.focus({ preventScroll: true });
             },
             'sk-face': (el) => {
                 K.ry = el.dataset.v === 'back' ? 180 - 28 : -28;

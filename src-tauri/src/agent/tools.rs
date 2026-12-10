@@ -219,9 +219,9 @@ pub async fn run(app: &AppHandle, name: &str, input: &Value) -> Result<(String, 
             if st.targets.lock().unwrap().is_empty() {
                 #[cfg(not(target_os = "android"))]
                 {
-                    let manual = st.settings.lock().unwrap().manual_dirs.clone();
+                    let (manual, hidden) = { let s = st.settings.lock().unwrap(); (s.manual_dirs.clone(), s.hidden_dirs.clone()) };
                     let t = tauri::async_runtime::spawn_blocking(move || crate::game::launchers::scan_desktop(&manual)).await?;
-                    *st.targets.lock().unwrap() = t;
+                    *st.targets.lock().unwrap() = crate::game::launchers::without_hidden(t, &hidden);
                 }
             }
             let running: Vec<String> = st.runs.lock().unwrap().values().map(|r| r.key.clone()).collect();

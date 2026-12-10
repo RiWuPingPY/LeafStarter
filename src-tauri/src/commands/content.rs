@@ -169,6 +169,114 @@ pub async fn content_install(app: AppHandle, state: State<'_, AppState>, dir: St
     Ok(id)
 }
 
+/// 「补全前置」：实例里提示缺少的前置，到 Modrinth 上找对应的项目，算出要装哪些（连同它们自己的前置）。
+/// 先看需要它的那个 Mod 在 Modrinth 上登记的必需前置（最准），没登记的再按前置的 ID 找同名项目。
+/// 找不到的原样返回，界面上告诉用户手动装
+#[tauri::command]
+pub async fn deps_plan(state: State<'_, AppState>, dir: String, name: String) -> CmdResult<Value> {
+    use std::collections::{HashMap, HashSet};
+    let (gd, mc, loader) = inst(&state, &dir, &name)?;
+    let mods_dir = gd.join("mods");
+    let meta_loader = crate::commands::instance::loader_of(&state, &dir, &name);
+    let md = mods_dir.clone();
+    let (missing, local) = tauri::async_runtime::spawn_blocking(move || {
+        let mods = crate::game::modmeta::read_dir(&md, &meta_loader);
+        (crate::game::modmeta::missing_deps(&mods, &meta_loader), install::local_hashes(&md))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    // 前置 ID → 需要它的文件
+    let mut need: Vec<(String, Vec<String>)> = vec![];
+    for (file, dep) in missing {
+        match need.iter_mut().find(|(d, _)| *d == dep) {
+            Some((_, files)) => files.push(file),
+            None => need.push((dep, vec![file])),
+        }
+    }
+    if need.is_empty() {
+        return Ok(json!({ "items": [], "unresolved": [] }));
+    }
+    let norm = |s: &str| s.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+    let close = |a: &str, b: &str| a == b || (a.len() >= 4 && b.len() >= 4 && (a.contains(b) || b.contains(a)));
+    let http = modrinth::client().map_err(err)?;
+
+    // 1. 需要它的 Mod 在 Modrinth 上登记的必需前置里，挑名字对得上的
+    let known = modrinth::by_hashes(&http, &local.keys().cloned().collect::<Vec<_>>()).await.unwrap_or_default();
+    let installed: HashSet<String> = known.values().map(|v| v.project_id.clone()).collect();
+    let by_file: HashMap<&str, &modrinth::Version> = known.iter().filter_map(|(h, v)| Some((local.get(h)?.as_str(), v))).collect();
+    let cand_ids: Vec<String> = by_file
+        .values()
+        .flat_map(|v| v.deps.iter().filter(|d| d.2 == "required").filter_map(|d| d.0.clone()))
+        .filter(|p| !installed.contains(p))
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    let info = modrinth::projects(&http, &cand_ids).await.unwrap_or_default();
+    let mut picked: Vec<String> = vec![];
+    let mut unresolved: Vec<String> = vec![];
+    for (dep, files) in &need {
+        let want = norm(dep);
+        let mut cands: Vec<&String> = files
+            .iter()
+            .filter_map(|f| by_file.get(f.as_str()))
+            .flat_map(|v| v.deps.iter().filter(|d| d.2 == "required").filter_map(|d| d.0.as_ref()))
+            .filter(|p| !installed.contains(*p))
+            .collect();
+        cands.dedup();
+        let hit = cands
+            .iter()
+            .find(|p| info.get(p.as_str()).map_or(false, |x| close(&norm(x["slug"].as_str().unwrap_or("")), &want) || close(&norm(x["title"].as_str().unwrap_or("")), &want)))
+            .map(|p| p.to_string())
+            // 只缺这一个、Modrinth 上也只登记了这一个没装的：就是它
+            .or_else(|| (cands.len() == 1 && files.iter().all(|f| need.iter().filter(|(_, fs)| fs.contains(f)).count() == 1)).then(|| cands[0].clone()));
+        // 2. 按前置的 ID 找同名项目
+        let hit = match hit {
+            Some(h) => Some(h),
+            None => {
+                let mut found = None;
+                for slug in [dep.to_lowercase(), dep.to_lowercase().replace('_', "-")] {
+                    if let Ok(p) = modrinth::project(&http, &slug).await {
+                        if p["kind"].as_str() == Some("mod") {
+                            found = p["id"].as_str().map(String::from);
+                            break;
+                        }
+                    }
+                }
+                found
+            }
+        };
+        match hit {
+            Some(h) if !installed.contains(&h) => {
+                if !picked.contains(&h) {
+                    picked.push(h);
+                }
+            }
+            Some(_) => {}
+            None => unresolved.push(dep.clone()),
+        }
+    }
+
+    // 3. 每个都按这个实例的版本和加载器算一遍（会带上它们自己的前置，本地有的跳过）
+    let mut items: Vec<install::Item> = vec![];
+    for p in &picked {
+        match install::plan(&http, &mods_dir, p, None, mc.as_deref(), loader.as_deref()).await {
+            Ok(list) => {
+                for mut it in list {
+                    if !items.iter().any(|x| x.project == it.project) {
+                        it.dep = true;
+                        items.push(it);
+                    }
+                }
+            }
+            Err(_) => {
+                let n = info.get(p).and_then(|x| x["title"].as_str()).unwrap_or(p).to_string();
+                unresolved.push(n);
+            }
+        }
+    }
+    Ok(json!({ "items": items, "unresolved": unresolved }))
+}
+
 /// 检查更新：mods 文件夹里 Modrinth 认得的文件，在这个游戏版本和加载器下有没有更新的版本
 #[tauri::command]
 pub async fn mod_updates(state: State<'_, AppState>, dir: String, name: String) -> CmdResult<Value> {

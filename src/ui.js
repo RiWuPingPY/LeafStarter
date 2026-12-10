@@ -210,22 +210,32 @@ export function askText(message, value = '', { ok = '确定', cancel = '取消' 
     return modal(message, { ok, cancel, danger: false, input: String(value ?? '') });
 }
 
-function modal(message, { ok, cancel, danger, input }) {
+// 带一个勾选项的确认：取消返回 null，确定返回 { checked }
+export function askCheck(message, label, { ok = '确定', cancel = '取消', danger = false, checked = false } = {}) {
+    return modal(message, { ok, cancel, danger, input: null, check: { label, checked } });
+}
+
+function modal(message, { ok, cancel, danger, input, check }) {
     return new Promise((resolve) => {
         const prev = document.activeElement;
         const wrap = document.createElement('div');
         wrap.className = 'ask-scrim';
-        wrap.innerHTML = `<div class="ask" role="alertdialog" aria-modal="true"><p class="ask-msg"></p>${input != null ? '<input class="ask-in" type="text" autocomplete="off">' : ''}<div class="ask-act"><button type="button" class="btn" data-a="no"></button><button type="button" class="btn ${danger ? 'danger-pri' : 'pri'}" data-a="yes"></button></div></div>`;
+        wrap.innerHTML = `<div class="ask" role="alertdialog" aria-modal="true"><p class="ask-msg"></p>${input != null ? '<input class="ask-in" type="text" autocomplete="off">' : ''}${check ? '<label class="ask-check"><input type="checkbox"><span></span></label>' : ''}<div class="ask-act"><button type="button" class="btn" data-a="no"></button><button type="button" class="btn ${danger ? 'danger-pri' : 'pri'}" data-a="yes"></button></div></div>`;
         wrap.querySelector('.ask-msg').textContent = message;
         wrap.querySelector('[data-a="no"]').textContent = cancel;
         wrap.querySelector('[data-a="yes"]').textContent = ok;
         const inp = wrap.querySelector('.ask-in');
         if (inp) inp.value = input;
+        const box = wrap.querySelector('.ask-check input');
+        if (box) {
+            box.checked = !!check.checked;
+            wrap.querySelector('.ask-check span').textContent = check.label;
+        }
         const done = (yes) => {
             wrap.remove();
             document.removeEventListener('keydown', key, true);
             prev?.focus?.();
-            resolve(input != null ? (yes ? inp.value : null) : yes);
+            resolve(input != null ? (yes ? inp.value : null) : check ? (yes ? { checked: box.checked } : null) : yes);
         };
         // 框开着时键盘只归它：Esc 取消、回车确定，别的快捷键不往下传
         const key = (e) => {
@@ -233,7 +243,7 @@ function modal(message, { ok, cancel, danger, input }) {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 done(false);
-            } else if (e.key === 'Enter') {
+            } else if (e.key === 'Enter' && e.target !== box) {
                 e.preventDefault();
                 done(true);
             }

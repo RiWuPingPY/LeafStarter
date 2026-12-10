@@ -143,10 +143,10 @@ pub fn run() {
                 let h = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     // 先扫一遍游戏目录，别的设备来问实例时才有东西
-                    let manual = h.state::<AppState>().settings.lock().unwrap().manual_dirs.clone();
+                    let (manual, hidden) = { let s = h.state::<AppState>().settings.lock().unwrap().clone(); (s.manual_dirs, s.hidden_dirs) };
                     #[cfg(not(target_os = "android"))]
                     if let Ok(t) = tauri::async_runtime::spawn_blocking(move || game::launchers::scan_desktop(&manual)).await {
-                        *h.state::<AppState>().targets.lock().unwrap() = t;
+                        *h.state::<AppState>().targets.lock().unwrap() = game::launchers::without_hidden(t, &hidden);
                     }
                     if let Err(e) = commands::lan::set_enabled(&h, true).await {
                         eprintln!("局域网连接没开起来：{e:#}");
@@ -192,6 +192,7 @@ pub fn run() {
             commands::instance::rename_instance,
             commands::instance::copy_instance,
             commands::instance::delete_instance,
+            commands::instance::transfer_instance,
             commands::instance::apply_fix,
             commands::instance::world_info,
             commands::instance::apply_options,
@@ -285,6 +286,7 @@ pub fn run() {
             commands::content::content_versions,
             commands::content::content_plan,
             commands::content::content_install,
+            commands::content::deps_plan,
             commands::content::mod_updates,
             commands::content::perf_status,
             commands::content::perf_apply,

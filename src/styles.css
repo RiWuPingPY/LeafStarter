@@ -156,7 +156,7 @@ h1, h2, h3 { text-wrap: balance; }
 
 /* ---------- 左栏 ---------- */
 .rail {
-    grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0;
+    grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 0;
     background: color-mix(in srgb, var(--rail) 82%, transparent); border-right: 1px solid var(--line);
 }
 .rail-head { display: flex; gap: 6px; padding: 12px 12px 4px; }
@@ -186,7 +186,79 @@ h1, h2, h3 { text-wrap: balance; }
     background: linear-gradient(180deg, var(--go-a), var(--go-b));
 }
 .rail-sel.still { transition: none; }
-.group { position: relative; display: flex; justify-content: space-between; padding: 14px 10px 5px; font-size: 11.5px; color: var(--faint); letter-spacing: .05em; }
+/* 目录标题：点一下折叠 / 展开，右边 ⋯ 是目录操作；右键也行 */
+.group {
+    position: relative; display: flex; align-items: center; gap: 5px; margin-top: 6px; padding: 6px 4px 5px 6px; border-radius: 8px;
+    font-size: 11.5px; color: var(--faint); letter-spacing: .05em; cursor: pointer; user-select: none; transition: color var(--t1), background-color var(--t1);
+}
+.group:hover { color: var(--sub); }
+.group > .ic { flex: none; transition: transform var(--t2) var(--ease); }
+.gblock.closed .group > .ic { transform: rotate(-90deg); }
+.group .gn { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group .gpin { display: grid; flex: none; color: var(--accent); }
+.group .gc { flex: none; font-variant-numeric: tabular-nums; }
+.group .gm { flex: none; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--faint); opacity: 0; transition: opacity var(--t1), background-color var(--t1), color var(--t1); }
+.group:hover .gm, .group .gm:focus-visible { opacity: 1; }
+.group .gm:hover { background: var(--hover); color: var(--ink); }
+/* 折叠起来的目录里有选中的实例：名字用强调色 */
+.group.has-sel .gn { color: var(--accent-ink); font-weight: 600; }
+.g-empty { margin: 0; padding: 4px 12px 8px 26px; font-size: 12px; color: var(--faint); }
+.g-new {
+    display: flex; align-items: center; gap: 7px; width: calc(100% - 4px); height: 34px; margin: 12px 2px 0; padding: 0 10px;
+    border: 1px dashed var(--line-2); border-radius: 10px; background: none; color: var(--sub); font-size: 12.5px;
+    transition: color var(--t1), border-color var(--t1), background-color var(--t1);
+}
+.g-new:hover { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+.ipin { display: inline-grid; margin-right: 4px; vertical-align: -1px; color: var(--accent); }
+/* 多选：勾选框只在多选时出现 */
+.gchk, .ichk { display: none; }
+.rail-picking .gchk, .rail-picking .ichk { display: grid; place-items: center; flex: none; width: 15px; height: 15px; border: 1.5px solid var(--line-2); border-radius: 4px; color: transparent; transition: background-color var(--t1), border-color var(--t1); }
+.rail-picking .item { grid-template-columns: 15px 32px minmax(0, 1fr) auto; gap: 9px; padding-left: 9px; }
+.rail-picking .item.pick { background: var(--accent-soft); }
+.rail-picking .item.pick .ichk, .rail-picking .group.pick .gchk { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.rail-picking .group.pick { color: var(--accent-ink); }
+/* 拖拽：拖着的那个跟着鼠标，原位置变淡；插入位置一条线；拖到别的目录整块高亮（转移） */
+.rail-ghost { position: fixed; left: 0; top: 0; z-index: 100; margin: 0; pointer-events: none; opacity: .94; background: var(--panel); border-radius: 11px; box-shadow: var(--sh-2), 0 0 0 1px var(--line); }
+.rail-list.is-dragging .item:hover { background: none; }
+.rail-list .dragging { opacity: .35; }
+.rail-drop { position: absolute; left: 12px; right: 12px; top: 0; z-index: 2; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; opacity: 0; }
+.gblock { border-radius: 12px; transition: background-color var(--t1), box-shadow var(--t1); }
+.gblock.drop-into { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent); }
+/* 多选时底部的批量操作条 */
+.rail-batch { display: grid; gap: 8px; padding: 10px 10px 8px; border-top: 1px solid var(--line); background: var(--panel); animation: popIn 160ms var(--ease); }
+.rail-batch[hidden] { display: none; }
+.rb-top { display: flex; align-items: center; gap: 12px; font-size: 12.5px; }
+.rb-top .link { font-size: 12px; font-weight: 500; }
+.rb-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pop.menu { min-width: 184px; padding: 5px; border-radius: 12px; }
+.pop.menu .pop-item { min-height: 34px; gap: 9px; grid-template-columns: 18px minmax(0, 1fr) auto; font-size: 13px; }
+.pop.menu .pop-item .nm { font-weight: 500; }
+.pop.menu .pop-sep { margin: 4px; }
+.pop-item.danger, .pop-item.danger .nm { color: var(--bad); }
+/* 整栏收起：只留实例图标，名字在悬停提示里 */
+.rail-mini-btn { flex: none; }
+@media (min-width: 761px) {
+    .app.rail-mini { --rail-w: 68px; }
+    .app.rail-mini .brand { justify-content: center; padding: 0; }
+    .app.rail-mini .brand .word, .app.rail-mini .brand .proto { display: none; }
+    .app.rail-mini .rail-head { flex-direction: column; align-items: center; padding: 12px 0 4px; }
+    .app.rail-mini .filter { display: none; }
+    .app.rail-mini .rail-list { padding: 0 6px 12px; }
+    .app.rail-mini .rail-sel { left: 6px; right: 6px; }
+    .app.rail-mini .group { justify-content: center; margin-top: 4px; padding: 8px 0; }
+    .app.rail-mini .group > * { display: none; }
+    .app.rail-mini .group::before { content: ''; width: 26px; height: 2px; border-radius: 2px; background: var(--line-2); }
+    .app.rail-mini .gblock.closed .group::before { background: var(--faint); width: 18px; box-shadow: 0 4px 0 var(--line-2), 0 -4px 0 var(--line-2); }
+    .app.rail-mini .group.has-sel::before { background: var(--accent); }
+    .app.rail-mini .item { grid-template-columns: 32px; justify-content: center; padding: 0; }
+    .app.rail-mini .item .tx, .app.rail-mini .ichk, .app.rail-mini .g-empty, .app.rail-mini .g-new span { display: none; }
+    .app.rail-mini .item .st { position: absolute; top: 5px; right: 6px; min-width: 0; }
+    .app.rail-mini .g-new { justify-content: center; padding: 0; }
+    .app.rail-mini .acct-wrap { padding: 10px 6px; }
+    .app.rail-mini .acct { grid-template-columns: 34px; justify-content: center; padding: 0; }
+    .app.rail-mini .acct .tx, .app.rail-mini .acct > .ic { display: none; }
+}
+@media (max-width: 760px) { .rail-mini-btn { display: none; } }
 .item {
     position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 11px;
     width: 100%; height: 52px; padding: 0 10px 0 12px; border: 0; border-radius: 11px; background: none; text-align: left;
@@ -544,6 +616,16 @@ input[type="range"] { accent-color: var(--accent); width: 160px; max-width: 100%
 .dr-head { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 22px; border-bottom: 1px solid var(--line); }
 .dr-head h2 { margin: 0; font: 700 18px var(--serif); }
 .dr-body { overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 18px 22px; }
+/* 里面的块不许被压扁：.rows 这种带 overflow:hidden 的会被挤到一屏高，长列表滚不动（世界工具的「查找」） */
+.dr-body > * { flex-shrink: 0; }
+/* 从别处跳过来要看的那一块：描边 + 底色闪两下，之后留着淡淡的描边，换标签就没了 */
+.hl-box { border-radius: 12px; transition: box-shadow var(--t2), background-color var(--t2); }
+.panel .hl-box { margin: 6px 10px 8px; padding: 2px 8px 8px; }
+.panel .hl-box h3.sub { margin: 10px 0 6px; }
+.panel .hl-box > .rows { margin: 4px 0 10px; box-shadow: none; }
+.panel .hl-box > .note { margin: 2px 0 8px; }
+.hl-box.hl { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); animation: hlPulse 900ms var(--ease) 2; }
+@keyframes hlPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
 .dr-foot { position: relative; border-top: 1px solid var(--line); }
 .dr-foot .go { position: absolute; right: 22px; bottom: 22px; }
 .dr-foot .hint { position: absolute; left: 22px; bottom: 42px; max-width: calc(100% - 310px); font-size: 12px; color: var(--sub); }
@@ -718,7 +800,7 @@ input[type="range"] { accent-color: var(--accent); width: 160px; max-width: 100%
 .mini.ask { grid-template-columns: 34px minmax(0, 1fr); }
 .mini.ask::after { display: none; }
 .mini.ask .ico { width: 34px; height: 34px; }
-.ask-act { grid-column: 2; display: flex; gap: 6px; }
+.mini.ask .ask-act { grid-column: 2; display: flex; gap: 6px; }
 .qrbox { display: grid; place-items: center; padding: 6px 9px 2px; }
 .qr { display: block; border-radius: 10px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--line); }
 
@@ -916,6 +998,9 @@ input[type="range"] { accent-color: var(--accent); width: 160px; max-width: 100%
 h3.sh { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 13px; font-weight: 600; }
 .callout { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--sky-soft); color: var(--sky); font-size: 12.5px; }
 .callout span { color: var(--ink); }
+.callout.deps { flex-wrap: wrap; align-items: center; }
+.callout.deps > span:first-of-type { flex: 1 1 160px; min-width: 0; }
+.callout.deps .acts { display: flex; gap: 6px; margin-left: auto; }
 .callout .ic { margin-top: 2px; }
 .callout.warn { background: var(--amber-soft); color: var(--amber); }
 .inrow { display: flex; gap: 8px; align-items: center; }
@@ -1045,7 +1130,13 @@ h3.sh { display: flex; align-items: center; gap: 6px; color: var(--sub); font-si
 
 /* ---------- 皮肤工作台 ---------- */
 .skin-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.sk-edit, .sk-3d { min-height: 100%; }
+/* 右边的 3D 预览跟着滚动停在顶上，左边换标签、往下翻时一直看得到效果 */
+.sk-3d { position: sticky; top: 0; }
+.sk-tabs { display: flex; margin-bottom: 2px; }
+.sk-tabs .seg { flex: 1; }
+.sk-tabs .seg button { flex: 1; justify-content: center; height: 32px; font-size: 13px; }
+.sk-ai { display: flex; flex-direction: column; gap: 12px; }
+.sk-ai .sk-refs { margin: 0; }
 .toolbar.sw { gap: 6px; }
 .seg button:has(.ic) { display: inline-flex; align-items: center; gap: 5px; }
 .swatch { position: relative; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18); transition: transform 120ms var(--ease), box-shadow var(--t1); cursor: pointer; }
@@ -1277,6 +1368,7 @@ h3.sh { display: flex; align-items: center; gap: 6px; color: var(--sub); font-si
     .row.mod .tags { grid-column: 3 / -1; grid-row: 2; justify-content: flex-start; }
     .row.mod .tags:empty { display: none; }
     .skin-grid { grid-template-columns: minmax(0, 1fr); }
+    .sk-3d { position: static; order: -1; }
     .stage { --px: 5.5px; height: 270px; }
     .sfs, .uses { grid-template-columns: minmax(0, 1fr); }
     .use select { max-width: 60%; }
@@ -1468,6 +1560,8 @@ h3.sh { display: flex; align-items: center; gap: 6px; color: var(--sub); font-si
 .ask-msg { margin: 0; white-space: pre-line; line-height: 1.65; color: var(--ink); }
 .ask-in { height: 36px; padding: 0 11px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; }
 .ask-in:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ask-check { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: var(--sub); line-height: 1.55; cursor: pointer; }
+.ask-check input { margin: 3px 0 0; accent-color: var(--bad); }
 .ask-act { display: flex; justify-content: flex-end; gap: 8px; }
 .btn.danger-pri { border: 0; color: #FFFFFF; background: var(--bad); }
 @keyframes ask-fade { from { opacity: 0; } }

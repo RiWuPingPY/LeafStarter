@@ -165,9 +165,9 @@ async fn find(app: &AppHandle, version_dir: &Path) -> Option<(String, String, St
     let st = app.state::<AppState>();
     #[cfg(not(target_os = "android"))]
     {
-        let manual = st.settings.lock().unwrap().manual_dirs.clone();
+        let (manual, hidden) = { let s = st.settings.lock().unwrap(); (s.manual_dirs.clone(), s.hidden_dirs.clone()) };
         let targets = tauri::async_runtime::spawn_blocking(move || crate::game::launchers::scan_desktop(&manual)).await.ok()?;
-        *st.targets.lock().unwrap() = targets;
+        *st.targets.lock().unwrap() = crate::game::launchers::without_hidden(targets, &hidden);
     }
     let targets = st.targets.lock().unwrap().clone();
     let t = targets.iter().find(|t| t.access == "direct" && norm(Path::new(&t.path)) == norm(&root))?;

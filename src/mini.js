@@ -15,6 +15,8 @@ if (theme !== 'system') document.documentElement.dataset.theme = theme;
 document.documentElement.dataset.motion = q.get('m') || 'full';
 
 const mw = document.getElementById('mw');
+// 小窗里没有能右键的东西：不弹网页自带的菜单
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 // 定制包有启动画面就铺在小窗背景上
 T?.core.invoke('edition_get').then((e) => {
     if (e?.splash) {

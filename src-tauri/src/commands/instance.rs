@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use tauri::State;
+use tauri::{Manager, State};
 
 use crate::base::platform;
 use crate::instance::{self, InstanceFiles};
@@ -119,6 +119,63 @@ pub async fn copy_instance(state: State<'_, AppState>, dir: String, name: String
 pub async fn delete_instance(state: State<'_, AppState>, dir: String, name: String) -> CmdResult<()> {
     let root = root_of(&state, &dir)?;
     tauri::async_runtime::spawn_blocking(move || instance::delete(&root, &name)).await.map_err(|e| e.to_string())?.map_err(err)
+}
+
+/// 把实例转移到另一个游戏目录（左栏拖过去、多选后转移）。在后台做，「任务」页看得到进度；
+/// 做完让界面重新扫描。返回任务 id
+#[tauri::command]
+pub async fn transfer_instance(app: tauri::AppHandle, state: State<'_, AppState>, dir: String, name: String, to: String) -> CmdResult<u64> {
+    use std::sync::atomic::Ordering;
+    use tauri::Emitter;
+    let from = root_of(&state, &dir)?;
+    let dest = root_of(&state, &to)?;
+    instance::check_name(&name).map_err(err)?;
+    let key = format!("{dir}/{name}");
+    if state.runs.lock().unwrap().values().any(|r| r.key == key) {
+        return Err(format!("「{name}」正在运行，请先关闭游戏"));
+    }
+    let to_label = state.targets.lock().unwrap().iter().find(|t| t.id == to).map(|t| t.launcher.clone()).unwrap_or_default();
+    let task = state.tasks.create(format!("转移「{name}」"), to_label, String::new());
+    let id = task.snapshot().id;
+    crate::base::task::spawn_ticker(app.clone(), task.clone());
+    let (n, st) = (name.clone(), app.clone());
+    tauri::async_runtime::spawn(async move {
+        task.stage("复制库和资源文件");
+        let t2 = task.clone();
+        let (from2, dest2, n2) = (from.clone(), dest.clone(), n.clone());
+        let r = tauri::async_runtime::spawn_blocking(move || {
+            instance::transfer(&from2, &n2, &dest2, &|done, total| {
+                t2.prog.files_total.store(total, Ordering::Relaxed);
+                t2.prog.files_done.store(done, Ordering::Relaxed);
+            })
+        })
+        .await
+        .map_err(|e| anyhow::anyhow!(e.to_string()))
+        .and_then(|r| r);
+        if let Ok(new) = &r {
+            // 「最近玩的」（直接启动、跳转列表）跟着改
+            let (old_p, new_p) = (from.join("versions").join(&n), dest.join("versions").join(new));
+            let s = st.state::<AppState>();
+            let changed = {
+                let mut set = s.settings.lock().unwrap();
+                let mut c = false;
+                for r in set.recent.iter_mut().filter(|r| std::path::Path::new(&r.path) == old_p) {
+                    r.path = new_p.to_string_lossy().into_owned();
+                    r.name = new.clone();
+                    c = true;
+                }
+                c
+            };
+            if changed {
+                s.save();
+                crate::direct::refresh_jump_list(&s);
+            }
+        }
+        let msg = r.as_ref().ok().map(|new| if *new == n { "转移完成".to_string() } else { format!("转移完成，目标目录里已有同名实例，已改名为「{new}」") });
+        crate::base::task::finish(&st, &task, r.map(|_| msg));
+        let _ = st.emit("targets-dirty", ());
+    });
+    Ok(id)
 }
 
 /// 崩溃分析给出的一键修复

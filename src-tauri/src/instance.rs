@@ -306,6 +306,109 @@ fn copy_dir(from: &Path, to: &Path, skip: &str) -> Result<()> {
     Ok(())
 }
 
+/// 把实例转移到另一个游戏目录：版本文件夹整个搬过去（开了版本隔离的，存档、Mod 都在里面，一起走）；
+/// 它要用的原版、库、资源在新目录里没有的，从原来的目录带过去（同一个盘用硬链接，不多占空间），
+/// 这样到了新目录不用重新下载、也不会缺安装器生成的库。重名会加序号，返回在新目录里的名字。
+/// `step(已处理, 总数)` 报进度
+pub fn transfer(from: &Path, name: &str, to: &Path, step: &dyn Fn(u64, u64)) -> Result<String> {
+    use crate::base::util::{join_rel, rules_allow, Coord, OsTarget};
+    check_name(name)?;
+    let src = from.join("versions").join(name);
+    if !src.is_dir() {
+        bail!("找不到这个版本的文件夹");
+    }
+    let same = |a: &Path, b: &Path| a.to_string_lossy().replace('\\', "/").trim_end_matches('/').eq_ignore_ascii_case(b.to_string_lossy().replace('\\', "/").trim_end_matches('/'));
+    if same(from, to) {
+        bail!("已经在这个目录里了");
+    }
+    let deps = dependents(from, name);
+    if !deps.is_empty() {
+        let names: Vec<String> = deps.into_iter().map(|d| format!("「{}」", d.0)).collect();
+        bail!("{} 要靠「{name}」才能启动，不能单独转移。先转移它们", names.join("、"));
+    }
+    let r = crate::launch::resolve::resolve(from, name)?;
+    let mut new = name.to_string();
+    let mut n = 2;
+    while to.join("versions").join(&new).exists() {
+        new = format!("{name}-{n}");
+        n += 1;
+    }
+
+    // 1. 继承链上的原版（Fabric、Forge 这些靠 inheritsFrom 指向原版）：新目录没有就整个复制过去
+    let mut parent = crate::base::util::read_json(&src.join(format!("{name}.json"))).ok().and_then(|v| v["inheritsFrom"].as_str().map(String::from));
+    let mut guard = 0;
+    while let Some(p) = parent.take() {
+        guard += 1;
+        if guard > 8 || check_name(&p).is_err() {
+            break;
+        }
+        let pd = from.join("versions").join(&p);
+        let pt = to.join("versions").join(&p);
+        if !pt.exists() && pd.is_dir() {
+            copy_dir(&pd, &pt, &format!("{p}-natives"))?;
+        }
+        parent = crate::base::util::read_json(&pd.join(format!("{p}.json"))).ok().and_then(|v| v["inheritsFrom"].as_str().map(String::from));
+    }
+
+    // 2. 库、本地库、日志配置、资源索引和资源文件
+    let os = OsTarget::current();
+    let mut files: Vec<PathBuf> = crate::game::mojang::base_jobs(&r.json, from, &r.jar_id, os).into_iter().map(|j| j.path).collect();
+    let libs = from.join("libraries");
+    for lib in r.json["libraries"].as_array().into_iter().flatten() {
+        if !rules_allow(lib.get("rules"), os) {
+            continue;
+        }
+        // 安装器生成的库没有下载地址，base_jobs 不列；它们最要紧，缺了只能重装
+        let rel = lib.pointer("/downloads/artifact/path").and_then(|p| p.as_str()).map(String::from).or_else(|| Coord::parse(lib.get("name")?.as_str()?).map(|c| c.path()));
+        if let Some(rel) = rel {
+            files.push(join_rel(&libs, &rel));
+        }
+    }
+    if let Some(idx) = crate::game::mojang::asset_index_job(&r.json, from) {
+        if let Ok(index) = std::fs::read(&idx.path).map_err(anyhow::Error::from).and_then(|b| Ok(serde_json::from_slice::<Value>(&b)?)) {
+            files.extend(crate::game::mojang::asset_object_jobs(&index, from).into_iter().map(|j| j.path));
+        }
+        files.push(idx.path);
+    }
+    let versions = from.join("versions");
+    files.retain(|f| !f.starts_with(&versions));
+    files.sort();
+    files.dedup();
+    let total = files.len() as u64 + 1;
+    for (k, f) in files.iter().enumerate() {
+        if k % 64 == 0 {
+            step(k as u64, total);
+        }
+        let Ok(rel) = f.strip_prefix(from) else { continue };
+        let dst = to.join(rel);
+        if dst.exists() || !f.is_file() {
+            continue;
+        }
+        if let Some(d) = dst.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        if std::fs::hard_link(f, &dst).is_err() {
+            std::fs::copy(f, &dst).with_context(|| format!("复制失败：{}", f.display()))?;
+        }
+    }
+
+    // 3. 版本文件夹：同一个盘直接改路径；跨盘先完整复制，成功了再把原来的放进回收站（出了岔子还找得回来）
+    std::fs::create_dir_all(to.join("versions"))?;
+    let dst = to.join("versions").join(&new);
+    if std::fs::rename(&src, &dst).is_err() {
+        if let Err(e) = copy_dir(&src, &dst, &format!("{name}-natives")) {
+            let _ = std::fs::remove_dir_all(&dst);
+            return Err(e.context("复制版本文件夹失败，原来的实例没有动"));
+        }
+        to_recycle_bin(&src).context("已复制到新目录，但原来的文件夹没能放进回收站，请手动删除")?;
+    }
+    if new != name {
+        rename_inside(&dst, name, &new)?;
+    }
+    step(total, total);
+    Ok(new)
+}
+
 /// 删除版本文件夹：放进回收站，后悔了还能找回来
 pub fn delete(root: &Path, name: &str) -> Result<()> {
     check_name(name)?;
@@ -399,5 +502,47 @@ mod manage_tests {
         assert!(!root.join("versions").join("老名字").exists());
         assert!(std::fs::read_to_string(f.join("模组版.json")).unwrap().contains("新名字_"));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn transfer_brings_parent_libs_and_assets() {
+        let base = std::env::temp_dir().join(format!("leafstarter-test-transfer-{}", std::process::id()));
+        let (a, b) = (base.join("A"), base.join("B"));
+        let w = |p: PathBuf, t: &str| {
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, t).unwrap();
+        };
+        // 原版：客户端 jar、一个能下载的库、资源索引和一个资源文件
+        w(a.join("versions/1.20.1/1.20.1.json"), r#"{"id":"1.20.1","mainClass":"x","downloads":{"client":{"url":"https://x/c.jar"}},
+            "libraries":[{"name":"com.example:lib:1.0","downloads":{"artifact":{"path":"com/example/lib/1.0/lib-1.0.jar","url":"https://x/lib.jar"}}}],
+            "assetIndex":{"id":"5","url":"https://x/5.json"}}"#);
+        w(a.join("versions/1.20.1/1.20.1.jar"), "client");
+        w(a.join("libraries/com/example/lib/1.0/lib-1.0.jar"), "lib");
+        w(a.join("assets/indexes/5.json"), r#"{"objects":{"a.png":{"hash":"ab1234567890","size":1}}}"#);
+        w(a.join("assets/objects/ab/ab1234567890"), "o");
+        // 加载器版本：靠 inheritsFrom 指向原版；一个只有名字的库、一个安装器生成（没有下载地址）的库；开了版本隔离
+        w(a.join("versions/Fab/Fab.json"), r#"{"id":"Fab","inheritsFrom":"1.20.1","mainClass":"y",
+            "libraries":[{"name":"net.fabricmc:loader:0.1"},{"name":"gen:x:1","downloads":{"artifact":{"path":"gen/x/1/x-1.jar","url":""}}}]}"#);
+        w(a.join("libraries/net/fabricmc/loader/0.1/loader-0.1.jar"), "loader");
+        w(a.join("libraries/gen/x/1/x-1.jar"), "generated");
+        w(a.join("versions/Fab/mods/m.jar"), "mod");
+        w(a.join("versions/Fab/saves/世界/level.dat"), "lvl");
+        // 目标目录里已经有同名的
+        w(b.join("versions/Fab/Fab.json"), r#"{"id":"Fab"}"#);
+
+        // 有别的版本靠它启动的不让单独转移
+        assert!(transfer(&a, "1.20.1", &b, &|_, _| {}).is_err());
+        let new = transfer(&a, "Fab", &b, &|_, _| {}).unwrap();
+        assert_eq!(new, "Fab-2");
+        let v = b.join("versions/Fab-2");
+        assert!(v.join("Fab-2.json").is_file() && v.join("mods/m.jar").is_file() && v.join("saves/世界/level.dat").is_file());
+        assert!(std::fs::read_to_string(v.join("Fab-2.json")).unwrap().contains("\"Fab-2\""));
+        assert!(!a.join("versions/Fab").exists(), "原来的应该搬走了");
+        assert!(a.join("versions/1.20.1/1.20.1.jar").is_file(), "原版是复制过去，原目录留着");
+        for f in ["versions/1.20.1/1.20.1.jar", "libraries/com/example/lib/1.0/lib-1.0.jar", "libraries/net/fabricmc/loader/0.1/loader-0.1.jar", "libraries/gen/x/1/x-1.jar", "assets/indexes/5.json", "assets/objects/ab/ab1234567890"] {
+            assert!(b.join(f).is_file(), "缺 {f}");
+        }
+        assert!(!b.join("versions/Fab/mods").exists(), "已有的同名实例不能被动");
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
