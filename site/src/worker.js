@@ -31,6 +31,19 @@ async function readJson(env, key, fallback) {
     }
 }
 
+// 版本号比大小：先比 x.y.z，一样时不带后缀的（正式版）比带后缀的（0.2.0-beta.1）新
+function newer(a, b) {
+    const parse = (v) => {
+        const [core, pre = ''] = String(v).split('-');
+        return { n: core.split('.').map((x) => Number(x) || 0), pre };
+    };
+    const x = parse(a);
+    const y = parse(b);
+    for (let k = 0; k < 3; k++) if ((x.n[k] || 0) !== (y.n[k] || 0)) return (x.n[k] || 0) > (y.n[k] || 0);
+    if (!x.pre !== !y.pre) return !x.pre;
+    return x.pre > y.pre;
+}
+
 const open = (env) => String(env.DOWNLOADS_OPEN || '').toLowerCase() === 'true';
 
 async function bump(env, kind) {
@@ -99,7 +112,12 @@ export default {
         let m = path.match(/^\/api\/update\/([a-z]+)$/);
         if (m) {
             if (!CHANNELS.has(m[1])) return json({ error: '没有这个频道' }, { status: 404 });
-            const data = await readJson(env, `update/${m[1]}.json`, null);
+            let data = await readJson(env, `update/${m[1]}.json`, null);
+            // 测试版频道也要收到正式版：正式版比测试版新（或者测试版还没发过）就给正式版
+            if (m[1] === 'beta') {
+                const st = await readJson(env, 'update/stable.json', null);
+                if (st?.version && (!data?.version || newer(st.version, data.version))) data = st;
+            }
             // 还没发过版本：回一个最小的版本号，启动器当作「已经是最新」
             return json(data || { version: '0.0.0', files: {} }, { headers: { 'cache-control': 'public, max-age=300' } });
         }
