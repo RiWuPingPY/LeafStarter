@@ -144,6 +144,15 @@ pub struct Ctx {
     served: Mutex<HashMap<String, PathBuf>>,
     /// 谁在玩哪个世界：实例 key/世界 → (设备名, 时间)
     locks: Mutex<HashMap<String, (String, u64)>>,
+    /// 分享码（content::share）：分享 id → 这次分享里能给的文件。不用配对，拿分享码派生的密钥来解
+    pub shares: Mutex<HashMap<String, Arc<ShareServe>>>,
+}
+
+/// 一次分享里能直接给的文件
+pub struct ShareServe {
+    pub key: [u8; 32],
+    /// SHA-1 → 本机路径
+    pub files: HashMap<String, PathBuf>,
 }
 
 pub struct Server {
@@ -199,7 +208,7 @@ impl Server {
 impl Ctx {
     pub fn new(data_dir: PathBuf, store: Arc<Store>, host: Arc<dyn Host>) -> Ctx {
         let devices = Devices::load(&data_dir);
-        Ctx { data_dir, store, host, devices: Mutex::new(devices), pair: Mutex::new(None), served: Mutex::new(HashMap::new()), locks: Mutex::new(HashMap::new()) }
+        Ctx { data_dir, store, host, devices: Mutex::new(devices), pair: Mutex::new(None), served: Mutex::new(HashMap::new()), locks: Mutex::new(HashMap::new()), shares: Mutex::new(HashMap::new()) }
     }
 
     /// 生成新的配对口令（旧的作废），10 分钟内有效
@@ -217,10 +226,23 @@ fn reply(status: StatusCode, body: Vec<u8>) -> Response<Full<Bytes>> {
 async fn handle(ctx: Arc<Ctx>, req: Request<Incoming>) -> Result<Response<Full<Bytes>>, std::convert::Infallible> {
     let path = req.uri().path().to_string();
     let device = req.headers().get("x-ls-device").and_then(|v| v.to_str().ok()).map(String::from);
+    let share = req.headers().get("x-ls-share").and_then(|v| v.to_str().ok()).map(String::from);
     let body = match req.into_body().collect().await {
         Ok(b) => b.to_bytes(),
         Err(_) => return Ok(reply(StatusCode::BAD_REQUEST, vec![])),
     };
+    if path == "/share-get" {
+        let s = share.and_then(|id| ctx.shares.lock().unwrap().get(&id).cloned());
+        let Some(s) = s else { return Ok(reply(StatusCode::FORBIDDEN, b"share".to_vec())) };
+        let Ok(plain) = crypto::open(&s.key, &path, &body) else { return Ok(reply(StatusCode::FORBIDDEN, b"bad key".to_vec())) };
+        let key = s.key;
+        let out = match tokio::task::spawn_blocking(move || share_get(&s, &plain)).await {
+            Ok(Ok(data)) => frame(&json!({}), &data),
+            Ok(Err(e)) => frame(&json!({ "error": format!("{e:#}") }), &[]),
+            Err(e) => frame(&json!({ "error": e.to_string() }), &[]),
+        };
+        return Ok(reply(StatusCode::OK, crypto::seal(&key, &path, &out)));
+    }
     if path == "/pair" {
         return Ok(match pair(&ctx, &body) {
             Ok(r) => reply(StatusCode::OK, r),
@@ -244,6 +266,20 @@ async fn handle(ctx: Arc<Ctx>, req: Request<Incoming>) -> Result<Response<Full<B
         Err(e) => frame(&json!({ "error": format!("{e:#}") }), &[]),
     };
     Ok(reply(StatusCode::OK, crypto::seal(&key, &path, &out)))
+}
+
+/// 分享码要的文件：只给这次分享里的，而且现在的内容还得和分享时一样
+fn share_get(s: &ShareServe, plain: &[u8]) -> Result<Vec<u8>> {
+    let (v, _) = unframe(plain)?;
+    let sha = v["sha1"].as_str().context("缺 sha1")?.to_lowercase();
+    let p = s.files.get(&sha).context("这次分享里没有这个文件")?;
+    let data = std::fs::read(p).context("分享者那边找不到这个文件了")?;
+    use sha1::{Digest, Sha1};
+    let got: String = Sha1::digest(&data).iter().map(|b| format!("{b:02x}")).collect();
+    if got != sha {
+        bail!("分享者那边的这个文件已经变了");
+    }
+    Ok(data)
 }
 
 /// 配对：对方用口令派生的密钥加密自己的 id 和名字；我们回一把新密钥

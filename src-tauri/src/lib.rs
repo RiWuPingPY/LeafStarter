@@ -114,6 +114,9 @@ pub fn run() {
             });
             // 官方通知单：先用上次存下的那份（停用的功能、拦下的插件要在局域网、MCP 起来之前就生效）
             notice::on_start(&app.state::<AppState>().data_dir);
+            // 没过期的分享码：网上没有的文件接着在同一个网络里给
+            #[cfg(not(target_os = "android"))]
+            commands::share::restore(app.handle());
             // 主窗口建好时是藏着的：直接启动就一直藏着；否则等界面画好第一屏（ui_ready）再拿出来，
             // 免得先露出白底和没上数据的骨架。界面脚本万一出错，3 秒后也拿出来
             match direct_target {
@@ -296,6 +299,18 @@ pub fn run() {
             commands::content::pack_install,
             commands::content::pack_install_modrinth,
             commands::content::pack_export,
+            commands::share::pack_save_path,
+            commands::share::share_create,
+            commands::share::share_list,
+            commands::share::share_revoke,
+            commands::share::share_fill,
+            commands::share::share_read,
+            commands::share::share_install,
+            commands::share::share_group,
+            commands::share::share_pending,
+            commands::share::share_pending_lan,
+            commands::share::share_pending_pick,
+            commands::share::share_pending_clear,
             commands::lan::lan_status,
             commands::lan::lan_enable,
             commands::lan::lan_pair_code,

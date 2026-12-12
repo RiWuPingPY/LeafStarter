@@ -1,6 +1,6 @@
 // LeafStarter 原型：状态、绘制、快捷键，以及模拟的启动、安装、同步
 import { DIRS, INSTANCES, ACCOUNTS, JAVAS, GLOBAL, CATALOG, VERSIONS, TASKS, PC, perfMods, newInstance, loaderVersion, bootLog, crashLog, conflictLog, conflictCrash, makeMod } from './data.js';
-import { $, $$, esc, store, toast, undoLast, ago, stamp, clock, block, head, ask, askText, morph, patchList } from './ui.js';
+import { $, $$, esc, store, toast, undoLast, ago, stamp, clock, block, head, ask, askText, askPick, morph, patchList } from './ui.js';
 import { icon, hydrate } from './icons.js';
 import { railHTML, railStatus, acctHTML, launchHTML, launchKey, launchVals, visibleIds } from './views/shell.js';
 import { instanceView, tabBody, tabsHTML, statusChips, modRows, modCount, logText } from './views/instance.js';
@@ -17,6 +17,7 @@ import { createWorldTool, worldToolDrawer } from './worldtool-real.js';
 import { createEdition, applyEdition, edMakerDrawer } from './edition-real.js';
 import { createPluginHost } from './plugins-real.js';
 import { createMp as createMpReal, mpJoinDrawer } from './mp-real.js';
+import { createShare, shareDrawer, shareImpDrawer } from './share-real.js';
 import { createUpdate, realAboutDrawer, aboutInput } from './update-real.js';
 import { createNotice } from './notice-real.js';
 import { createRail, ORG, PICK, renameId } from './rail.js';
@@ -715,6 +716,7 @@ function drawerPrimary() {
     else if (k === 'off') offCreate();
     else if (k === 'ygg') yggLogin();
     else if (k === 'res') resPrimary();
+    else if (k === 'share' || k === 'shareimp') share.primary();
     else createFromDrawer();
 }
 
@@ -1302,7 +1304,7 @@ if (REAL) api.refreshWorlds = (i) => real.loadWorldInfo(i);
 if (REAL) {
     real.R.aiUi = aiSet.E;
     real.R.mcpLog = agent.A.mcpLog;
-    Object.assign(DRAWERS, { srvadd: srvAddDrawer, paneladd: panelAddDrawer, srvcon: srvConsoleDrawer, srvcfg: srvCfgDrawer, worldtool: worldToolDrawer, edmaker: edMakerDrawer, plugconsent: plugConsentDrawer, mpjoin: mpJoinDrawer, about: realAboutDrawer });
+    Object.assign(DRAWERS, { srvadd: srvAddDrawer, paneladd: panelAddDrawer, srvcon: srvConsoleDrawer, srvcfg: srvCfgDrawer, worldtool: worldToolDrawer, edmaker: edMakerDrawer, plugconsent: plugConsentDrawer, mpjoin: mpJoinDrawer, about: realAboutDrawer, share: shareDrawer, shareimp: shareImpDrawer });
 }
 Object.assign(api, {
     select, openPopAt, DIRS,
@@ -1310,8 +1312,12 @@ Object.assign(api, {
     applyTargets: (t) => real.applyTargets(t),
     afterTargets: () => afterTargets(),
     realRescan: (msg) => realRescan(msg),
+    ensureDetails: (i) => ensureDetails(i),
+    INSTANCES,
 });
 const rail = createRail(api);
+const share = REAL ? createShare(api) : null;
+if (share) api.shareImport = (code) => share.openImport(code);
 const world = createWorld(api);
 const skin = createSkin(api);
 const tools = createTools(api);
@@ -2320,8 +2326,9 @@ if (REAL) {
             try {
                 let r = await run(null);
                 if (r.outcome.kind === 'conflict') {
-                    const mine = (await ask(`「${w.name}」在两端均有修改。\n\n点击「确定」保留本机存档，点击「取消」使用「${i.link.peerName || '远端设备'}」的存档。\n未被采用的版本将自动存入历史备份，不会丢失。`));
-                    r = await run(mine ? 'mine' : 'theirs');
+                    const pick = await askPick(`「${w.name}」在两端均有修改，要保留哪一份？\n未被采用的版本将自动存入历史备份，不会丢失。`, [['theirs', `用「${i.link.peerName || '对方设备'}」的`], ['mine', '保留本机的']]);
+                    if (!pick) return;
+                    r = await run(pick);
                 }
                 const o = r.outcome;
                 toast(o.kind === 'same' ? `「${w.name}」两端一致，无需同步` : r.direction === 'push' ? `「${w.name}」已推送至对方设备` : `「${w.name}」已同步至本机`);
@@ -2366,17 +2373,8 @@ if (REAL) {
                 toast(String(e), { ms: 8000 });
             }
         },
-        'pack-export': async () => {
-            const i = cur();
-            const saves = (await ask('导出的整合包是否包含世界存档？\n\n点击「确定」包含存档，点击「取消」不包含（分享给他人时通常无需包含）。'));
-            toast('正在导出…');
-            try {
-                const r = await real.invoke('pack_export', { dir: i.dir, name: i.name, saves });
-                toast(`整合包已导出至桌面：${r.path}（${r.linked} 个 Modrinth 模组以索引方式引用，${r.bundled} 个文件已打包）`, { ms: 9000 });
-            } catch (e) {
-                toast(String(e));
-            }
-        },
+        // 分享（分享码 / 整合包文件）：data-v="file" 直接打开整合包文件那一页
+        'pack-export': (el) => share.open(cur(), el?.dataset?.v === 'file' ? 'file' : 'code'),
         'res-go': () => {
             const r = real.R.res;
             r.kind = 'mod';
@@ -2640,7 +2638,7 @@ ${miss}` : ''}`, { ok: '安装' }))) return;
         },
     });
     // AI 助手和设置里的 AI 源、MCP（M9）；常驻服务器（M10）
-    Object.assign(ACT, agent.actions, aiSet.actions, servers.actions, skin.actions, wtool.actions, edition.actions, plug.actions, mpr.actions, upd.actions, rail.actions);
+    Object.assign(ACT, agent.actions, aiSet.actions, servers.actions, skin.actions, wtool.actions, edition.actions, plug.actions, mpr.actions, upd.actions, rail.actions, share.actions);
 }
 
 // 每个 Mod 的中文情况（M11）

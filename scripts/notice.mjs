@@ -22,7 +22,7 @@ if (!['stable', 'beta'].includes(channel)) throw new Error('频道只有 stable 
 const file = resolve(root, opt('file', `bulletin/${channel}.json`));
 const SITE = 'https://leafstarter.pingyi.me';
 const BUCKET = 'leafstarter-releases';
-const FEATURES = { p2p: 'P2P 联机', lan: '局域网互传', ai: 'AI 助手', mcp: '外部 AI 接入', market: '插件市场', plugins: '第三方插件' };
+const FEATURES = { p2p: 'P2P 联机', lan: '局域网互传', share: '分享码', ai: 'AI 助手', mcp: '外部 AI 接入', market: '插件市场', plugins: '第三方插件' };
 const OS = ['windows', 'android', 'linux', 'macos'];
 const VER = /^\d+(\.\d+){0,3}(-[\w.]+)?$/;
 

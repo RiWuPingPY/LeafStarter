@@ -18,6 +18,7 @@ pub mod plugins;
 pub mod launch;
 pub mod server;
 pub mod settings;
+pub mod share;
 pub mod skin;
 pub mod sync;
 pub mod targets;

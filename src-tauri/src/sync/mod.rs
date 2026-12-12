@@ -42,6 +42,34 @@ mod tests {
     }
 
     #[test]
+    fn share_get_over_lan() {
+        use crate::content::share;
+        let base = std::env::temp_dir().join(format!("ls-share-lan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let jar = base.join("game/mods/mine.jar");
+        write(&jar, "jar-bytes");
+        tauri::async_runtime::block_on(async {
+            let store = Arc::new(Store::open(&base.join("data")));
+            let ctx = Arc::new(Ctx::new(base.join("data"), store, Arc::new(TestHost(base.join("game")))));
+            let srv = Server::start(ctx.clone(), "127.0.0.1".parse().unwrap()).await.unwrap();
+            let code = share::new_code();
+            let sha = crate::base::net::sha1_file(&jar).unwrap();
+            let files = [(sha.clone(), jar.clone())].into_iter().collect();
+            ctx.shares.lock().unwrap().insert(share::id_of(&code), Arc::new(super::lan::ShareServe { key: share::lan_key(&code), files }));
+            let lan = share::Lan { hosts: vec!["127.0.0.1".into()], port: srv.port };
+            let c = share::lan_client().unwrap();
+            let mut good = None;
+            assert_eq!(share::lan_get(&c, &lan, &code, &sha, &mut good).await.unwrap(), b"jar-bytes");
+            assert!(share::lan_get(&c, &lan, &share::new_code(), &sha, &mut None).await.is_err(), "别的码拿不到");
+            assert!(share::lan_get(&c, &lan, &code, &"0".repeat(40), &mut None).await.is_err(), "分享里没有的文件不给");
+            write(&jar, "changed");
+            assert!(share::lan_get(&c, &lan, &code, &sha, &mut None).await.is_err(), "分享后改过的不给");
+            drop(srv);
+        });
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
     fn pair_pull_push_conflict() {
         let base = std::env::temp_dir().join(format!("ls-lan-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);

@@ -325,6 +325,20 @@ pub async fn files(ids: &[u64]) -> Result<Vec<(u64, String, String, Option<Strin
     Ok(out)
 }
 
+/// 一批文件：文件 id → (文件名, 下载地址（作者关了第三方下载时为空）)。分享码按文件 id 对回去
+pub async fn file_urls(ids: &[u64]) -> Result<std::collections::HashMap<u64, (String, String)>> {
+    let mut out = std::collections::HashMap::new();
+    for chunk in ids.chunks(200) {
+        let v = post("/v1/mods/files", json!({ "fileIds": chunk })).await?;
+        for f in v["data"].as_array().into_iter().flatten() {
+            if let Some(id) = f["id"].as_u64() {
+                out.insert(id, (f["fileName"].as_str().unwrap_or("").to_string(), f["downloadUrl"].as_str().unwrap_or("").to_string()));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// 一批项目是什么类型（6 Mod、12 资源包、6552 光影）
 pub async fn classes(mod_ids: &[u64]) -> Result<std::collections::HashMap<u64, u64>> {
     let mut out = std::collections::HashMap::new();

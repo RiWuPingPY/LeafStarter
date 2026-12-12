@@ -5,6 +5,7 @@ import { aiRealPanel, mcpRealPanel } from './ai-real.js';
 import { editionPanel, editionCards } from '../edition-real.js';
 import { pluginCards } from './plugins-real.js';
 import { updatePanel } from '../update-real.js';
+import { sharePendingCallout } from '../share-real.js';
 
 const ico = (tone, name) => `<span class="ico ${tone}">${icon(name, 16)}</span>`;
 const chip = (cls, text) => `<span class="chip ${cls}">${esc(text)}</span>`;
@@ -44,9 +45,10 @@ export function realOverview(c) {
         <button type="button" class="btn" data-act="inst-rename"${busy ? ' disabled' : ''}>${icon('keyboard')}重命名</button>
         <button type="button" class="btn" data-act="inst-copy"${busy ? ' disabled' : ''}>${icon('copy')}复制实例</button>
         <button type="button" class="btn" data-act="inst-shortcut">${icon('monitor')}桌面快捷方式</button>
-        ${i.loader ? `<button type="button" class="btn" data-act="pack-export">${icon('package')}导出整合包</button>` : ''}
+        <button type="button" class="btn" data-act="pack-export" title="生成分享码或导出整合包">${icon('send')}分享</button>
         <button type="button" class="btn ghost danger" data-act="inst-del"${busy ? ' disabled' : ''}>${icon('trash')}删除</button>
     </div>
+    ${sharePendingCallout(i)}
     <div class="grid2">${packCard(c, i)}${modCard}${perfCard(c, i)}${gpuCard(c, i)}${zhCard(c, i)}${worldCard}${c.plugOff('sync') ? '' : syncCard(c, i)}${howCard}</div>`;
 }
 
@@ -650,7 +652,7 @@ function resSearch(c) {
     const target = r.kind === 'modpack'
         ? `<div class="toolbar res-target"><span class="note">安装目录</span>
             <select id="packDir" aria-label="安装目录">${dirs.map((x) => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.path)}</option>`).join('')}</select>
-            <span class="sp"></span><button type="button" class="btn" data-act="pack-file">${icon('folder')}导入本地整合包</button></div>`
+            <span class="sp"></span><button type="button" class="btn" data-act="share-import">${icon('link')}导入分享码</button><button type="button" class="btn" data-act="pack-file">${icon('folder')}导入本地整合包</button></div>`
         : `<div class="toolbar res-target">
         <span class="note">安装至</span>
         <select id="resInst" aria-label="目标实例">${insts.map((x) => `<option value="${esc(x.id)}"${t && t.id === x.id ? ' selected' : ''}>${esc(x.name)}（${esc(x.mc)}${x.loader ? ` · ${esc(x.loader)}` : ''}）</option>`).join('')}</select>

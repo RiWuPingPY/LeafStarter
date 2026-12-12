@@ -68,7 +68,7 @@ fn status(st: &AppState) -> Value {
     let d = st.lan.devices.lock().unwrap().clone();
     let port = st.lan_server.lock().unwrap().as_ref().map(|s| s.port);
     json!({
-        "enabled": port.is_some(),
+        "enabled": port.is_some() && st.settings.lock().unwrap().lan_enabled,
         "port": port,
         "me": d.me,
         "ips": crate::sync::lan::local_ips(),
@@ -92,12 +92,39 @@ pub async fn set_enabled(app: &AppHandle, on: bool) -> anyhow::Result<()> {
     if on && !running {
         let srv = Server::start(st.lan.clone(), if loopback_only() { "127.0.0.1" } else { "0.0.0.0" }.parse().unwrap()).await?;
         *st.lan_server.lock().unwrap() = Some(srv);
-    } else if !on {
+    } else if !on && st.lan.shares.lock().unwrap().is_empty() {
+        // 还有开着「同一网络直接接收」的分享码时先不关，等分享过期或取消
         st.lan_server.lock().unwrap().take();
     }
     st.settings.lock().unwrap().lan_enabled = on;
     st.save();
     Ok(())
+}
+
+/// 分享码要直接给文件：确保在听（不改「允许局域网连接」的设置），返回端口和本机地址
+pub async fn ensure_server(app: &AppHandle) -> anyhow::Result<(u16, Vec<String>)> {
+    crate::notice::gate("lan")?;
+    let st = app.state::<AppState>();
+    let running = st.lan_server.lock().unwrap().as_ref().map(|s| s.port);
+    let port = match running {
+        Some(p) => p,
+        None => {
+            let srv = Server::start(st.lan.clone(), if loopback_only() { "127.0.0.1" } else { "0.0.0.0" }.parse().unwrap()).await?;
+            let p = srv.port;
+            *st.lan_server.lock().unwrap() = Some(srv);
+            p
+        }
+    };
+    let ips = if loopback_only() { vec!["127.0.0.1".to_string()] } else { crate::sync::lan::local_ips() };
+    Ok((port, ips))
+}
+
+/// 分享都没了、设置里也没开局域网连接：不再听
+pub fn release_server(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    if !st.settings.lock().unwrap().lan_enabled && st.lan.shares.lock().unwrap().is_empty() {
+        st.lan_server.lock().unwrap().take();
+    }
 }
 
 #[tauri::command]

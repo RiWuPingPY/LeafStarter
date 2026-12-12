@@ -641,11 +641,11 @@ pub async fn pack_update(app: AppHandle, state: State<'_, AppState>, dir: String
     Ok(id)
 }
 
-/// 导出成 .mrpack，放在桌面上
+/// 导出成 .mrpack：带什么看 opts；没选位置就放在桌面上
 #[tauri::command]
-pub async fn pack_export(state: State<'_, AppState>, dir: String, name: String, saves: bool) -> CmdResult<Value> {
+pub async fn pack_export(state: State<'_, AppState>, dir: String, name: String, opts: crate::content::export::Opts, title: Option<String>, version: Option<String>, out: Option<String>) -> CmdResult<Value> {
     let (gd, mc, _) = inst(&state, &dir, &name)?;
-    let mc = mc.ok_or("认不出游戏版本，导出不了")?;
+    let mc = mc.ok_or("无法识别游戏版本，不能导出")?;
     let (loader, lver) = state
         .targets
         .lock()
@@ -655,7 +655,15 @@ pub async fn pack_export(state: State<'_, AppState>, dir: String, name: String, 
         .and_then(|t| t.versions.iter().find(|v| v.name == name))
         .map(|v| (v.loader.clone(), v.loader_version.clone().unwrap_or_default()))
         .unwrap_or_default();
-    let out = dirs::desktop_dir().unwrap_or_else(|| gd.clone()).join(format!("{name}.mrpack"));
-    let s = crate::content::export::export(&gd, &out, &name, "1.0.0", &mc, (!loader.is_empty()).then_some((loader.as_str(), lver.as_str())), saves).await.map_err(err)?;
+    let title = title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| name.clone());
+    let version = version.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| "1.0.0".into());
+    let out = match out.filter(|o| !o.is_empty()) {
+        Some(o) => std::path::PathBuf::from(o),
+        None => {
+            let safe: String = title.chars().map(|c| if r#"\/:*?"<>|"#.contains(c) { '_' } else { c }).collect();
+            dirs::desktop_dir().unwrap_or_else(|| gd.clone()).join(format!("{safe}.mrpack"))
+        }
+    };
+    let s = crate::content::export::export(&gd, &out, &title, &version, &mc, (!loader.is_empty()).then_some((loader.as_str(), lver.as_str())), &opts).await.map_err(err)?;
     Ok(json!({ "path": out.to_string_lossy(), "linked": s.linked, "bundled": s.bundled }))
 }

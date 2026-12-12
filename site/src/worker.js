@@ -5,6 +5,8 @@
 //   GET /update/<版本>/<文件>        自动更新下的 exe：只给更新信息里写到的那个文件，下载开没开都给（老用户要能升级）
 //   GET /download/<种类>[/<版本>]     setup / portable / portableFull；DOWNLOADS_OPEN 不是 "true" 时不给
 //   GET /api/stats                  各种类的下载次数（近似值）
+//   PUT|GET|DELETE /api/share/<id>  分享码：启动器加密好的内容（官网看不懂），存在 R2 的 share/<id>，7 天后过期。
+//                                   PUT 每个 IP 每分钟 6 次、最大 8 MB；DELETE 要带生成时留的撤销口令。SHARE_OPEN 设成 "false" 就停用
 //   /cf/…                           CurseForge 代理（见 cf.js；Key 在 Worker 密钥 CF_API_KEY 里）
 // 其余路径交给静态资源。R2 绑定 RELEASES 可以先不配：没配就当还没有发布过版本。
 
@@ -13,6 +15,8 @@ import { curseforge } from './cf.js';
 const STATS_KEY = 'stats/downloads.json';
 const KINDS = new Set(['setup', 'portable', 'portableFull']);
 const CHANNELS = new Set(['stable', 'beta']);
+const SHARE_MAX = 8 * 1024 * 1024 + 64;
+const SHARE_DAYS = 7;
 
 const json = (data, init = {}) =>
     new Response(JSON.stringify(data), {
@@ -45,6 +49,51 @@ function newer(a, b) {
 }
 
 const open = (env) => String(env.DOWNLOADS_OPEN || '').toLowerCase() === 'true';
+
+async function sha256hex(text) {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 分享码：内容由启动器用码派生的密钥加密，这里只按码的哈希（id）存取，解不开也不需要解开
+async function share(request, env, ctx, id) {
+    const nostore = { 'cache-control': 'no-store' };
+    if (String(env.SHARE_OPEN || 'true').toLowerCase() === 'false') return json({ error: '分享码服务暂时停用' }, { status: 503, headers: nostore });
+    if (!env.RELEASES) return json({ error: '分享码服务暂时停用' }, { status: 503, headers: nostore });
+    const key = `share/${id}`;
+    const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+    if (request.method === 'PUT') {
+        if (env.SHARE_LIMITER && !(await env.SHARE_LIMITER.limit({ key: ip })).success) return json({ error: '操作太频繁，请稍后再试' }, { status: 429, headers: nostore });
+        const rev = request.headers.get('x-share-revoke') || '';
+        if (!/^[0-9a-f]{64}$/.test(rev)) return json({ error: 'bad request' }, { status: 400, headers: nostore });
+        if (Number(request.headers.get('content-length') || 0) > SHARE_MAX) return json({ error: 'too large' }, { status: 413, headers: nostore });
+        const body = await request.arrayBuffer();
+        if (body.byteLength > SHARE_MAX) return json({ error: 'too large' }, { status: 413, headers: nostore });
+        if (body.byteLength < 32 || new TextDecoder().decode(body.slice(0, 4)) !== 'LSS1') return json({ error: 'bad request' }, { status: 400, headers: nostore });
+        if (await env.RELEASES.head(key)) return json({ error: '分享码已存在' }, { status: 409, headers: nostore });
+        const expires = Date.now() + SHARE_DAYS * 86400_000;
+        await env.RELEASES.put(key, body, { httpMetadata: { contentType: 'application/octet-stream' }, customMetadata: { exp: String(expires), rev } });
+        return json({ ok: true, expires }, { headers: nostore });
+    }
+    if (request.method === 'DELETE') {
+        const obj = await env.RELEASES.head(key);
+        if (!obj) return json({ ok: true }, { headers: nostore });
+        if ((await sha256hex(request.headers.get('x-share-revoke') || '')) !== obj.customMetadata?.rev) return json({ error: 'forbidden' }, { status: 403, headers: nostore });
+        await env.RELEASES.delete(key);
+        return json({ ok: true }, { headers: nostore });
+    }
+    if (request.method === 'GET') {
+        if (env.LIMITER && !(await env.LIMITER.limit({ key: ip })).success) return json({ error: '操作太频繁，请稍后再试' }, { status: 429, headers: nostore });
+        const obj = await env.RELEASES.get(key);
+        if (!obj) return json({ error: 'not found' }, { status: 404, headers: nostore });
+        if (Number(obj.customMetadata?.exp || 0) < Date.now()) {
+            ctx.waitUntil(env.RELEASES.delete(key));
+            return json({ error: 'expired' }, { status: 410, headers: nostore });
+        }
+        return new Response(obj.body, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(obj.size), ...nostore } });
+    }
+    return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, PUT, DELETE' } });
+}
 
 async function bump(env, kind) {
     const stats = await readJson(env, STATS_KEY, {});
@@ -100,6 +149,8 @@ export default {
         const url = new URL(request.url);
         const path = url.pathname.replace(/\/+$/, '') || '/';
         if (path.startsWith('/cf/')) return curseforge(request, env, path.slice(3));
+        const sm = path.match(/^\/api\/share\/([0-9a-f]{32})$/);
+        if (sm) return share(request, env, ctx, sm[1]);
         if (request.method !== 'GET' && request.method !== 'HEAD') {
             return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
         }

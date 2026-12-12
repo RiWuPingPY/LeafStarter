@@ -151,7 +151,11 @@ export async function loadDetails(i) {
     i.groups = f.isolated && i.loader ? await invoke('mod_groups', { dir: i.dir, name: i.name }).catch(() => null) : null;
     i.worlds = f.worlds.map((w, k) => ({ id: 'w' + k, name: w.name, folder: w.name, mode: '', diff: '', last: w.modified, size: '', history: [], info: null }));
     i.shotCount = f.screenshots;
-    i.cfgReal = await invoke('instance_config', { dir: i.dir, name: i.name }).catch(() => ({}));
+    [i.cfgReal, i.sharePending] = await Promise.all([
+        invoke('instance_config', { dir: i.dir, name: i.name }).catch(() => ({})),
+        // 分享码导入时网上没拿到的文件：概览上提示补齐
+        invoke('share_pending', { dir: i.dir, name: i.name }).catch(() => null),
+    ]);
     i.loaded = true;
     i.loadError = '';
     // Mod 元数据（缺前置提示要用）多半一下就读完：稍等它一会儿，第一次画就带上，不用画完再补一遍

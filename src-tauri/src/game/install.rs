@@ -50,6 +50,15 @@ fn is_android() -> bool {
 
 /// 批量下载，全部完成后再统一报错（不会因为一个文件失败就丢掉其他已下好的）
 pub async fn download_all(net: &Arc<Net>, jobs: &[FileJob], prog: &Arc<Progress>) -> Result<()> {
+    let failed = download_each(net, jobs, prog).await?;
+    if let Some((_, e)) = failed.first() {
+        bail!("{} 个文件没下载成功。第一个错误：{:#}", failed.len(), e);
+    }
+    Ok(())
+}
+
+/// 和 download_all 一样，但下不成的不算整体失败，交回去由调用方处理（分享码：下不到的改从分享者那里拿）
+pub async fn download_each(net: &Arc<Net>, jobs: &[FileJob], prog: &Arc<Progress>) -> Result<Vec<(FileJob, anyhow::Error)>> {
     // 同一个路径只下一次（资源索引里不同名字的资源可能是同一个文件，同时下两份会互相抢着改名）
     let mut seen = std::collections::HashSet::new();
     let jobs: Vec<FileJob> = jobs.iter().filter(|j| seen.insert(j.path.clone())).cloned().collect();
@@ -80,10 +89,7 @@ pub async fn download_all(net: &Arc<Net>, jobs: &[FileJob], prog: &Arc<Progress>
         failed = run(again, 4).await.into_iter().filter_map(|(j, r)| r.err().map(|e| (j, e))).collect();
     }
     prog.check()?;
-    if let Some((_, e)) = failed.first() {
-        bail!("{} 个文件没下载成功。第一个错误：{:#}", failed.len(), e);
-    }
-    Ok(())
+    Ok(failed)
 }
 
 fn ensure_launcher_profiles(root: &Path) -> Result<()> {

@@ -1,6 +1,6 @@
 //! 导出成 Modrinth 整合包（.mrpack，ROADMAP 5.9）。
-//! Modrinth 上认得的 Mod 只写下载地址（别人装的时候自己去 Modrinth 下，文件小、也合规），
-//! 认不出的和配置文件一起放进 overrides。存档默认不带。
+//! Modrinth 上认得的 Mod、资源包、光影只写下载地址（别人装的时候自己去 Modrinth 下，文件小、也合规），
+//! 认不出的和勾选的配置、存档一起放进 overrides。带什么由导出面板上的选项决定（`Opts`）。
 
 use std::io::Write;
 use std::path::Path;
@@ -11,7 +11,26 @@ use sha2::{Digest, Sha512};
 
 use super::modrinth;
 
-const OVERRIDES: &[&str] = &["config", "defaultconfigs", "kubejs", "scripts", "resourcepacks", "shaderpacks", "options.txt", "servers.dat"];
+/// 导出面板上的选项
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Opts {
+    /// config、defaultconfigs、kubejs、scripts
+    pub config: bool,
+    pub resourcepacks: bool,
+    pub shaderpacks: bool,
+    /// options.txt 等：按键、画质
+    pub options: bool,
+    pub servers: bool,
+    /// 要带的存档（saves 下的文件夹名）
+    pub worlds: Vec<String>,
+}
+
+impl Default for Opts {
+    fn default() -> Self {
+        Opts { config: true, resourcepacks: true, shaderpacks: true, options: true, servers: true, worlds: vec![] }
+    }
+}
 
 pub struct Summary {
     pub linked: usize,
@@ -19,26 +38,45 @@ pub struct Summary {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn export(gd: &Path, out: &Path, name: &str, version: &str, mc: &str, loader: Option<(&str, &str)>, saves: bool) -> Result<Summary> {
+pub async fn export(gd: &Path, out: &Path, name: &str, version: &str, mc: &str, loader: Option<(&str, &str)>, opts: &Opts) -> Result<Summary> {
     let http = modrinth::client()?;
-    // mods 里启用着的文件
-    let mods: Vec<std::path::PathBuf> = std::fs::read_dir(gd.join("mods")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "jar")).collect();
+    // mods 里启用着的文件，勾了的资源包、光影（.zip；文件夹形式的原样打包）
+    let mut mods: Vec<(String, std::path::PathBuf)> = vec![];
+    let mut dirs: Vec<&str> = vec!["mods"];
+    if opts.resourcepacks {
+        dirs.push("resourcepacks");
+    }
+    if opts.shaderpacks {
+        dirs.push("shaderpacks");
+    }
+    let mut folder_packs: Vec<String> = vec![];
+    for d in &dirs {
+        let ext = if *d == "mods" { "jar" } else { "zip" };
+        for e in std::fs::read_dir(gd.join(d)).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case(ext)) {
+                mods.push((d.to_string(), p));
+            } else if p.is_dir() && *d != "mods" {
+                folder_packs.push(format!("{d}/{}", e.file_name().to_string_lossy()));
+            }
+        }
+    }
     let mut hashes = vec![];
-    for p in &mods {
+    for (_, p) in &mods {
         hashes.push(crate::sync::store::sha1_file(p)?);
     }
     let known = modrinth::by_hashes(&http, &hashes).await.unwrap_or_default();
     let mut files = vec![];
-    let mut bundle: Vec<std::path::PathBuf> = vec![];
-    for (p, h) in mods.iter().zip(&hashes) {
+    let mut bundle: Vec<(String, std::path::PathBuf)> = vec![];
+    for ((d, p), h) in mods.iter().zip(&hashes) {
         let fname = p.file_name().unwrap().to_string_lossy().into_owned();
         match known.get(h).and_then(|v| v.files.iter().find(|f| &f.sha1 == h).cloned()) {
             Some(f) => {
                 let bytes = std::fs::read(p)?;
                 let sha512: String = Sha512::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
-                files.push(json!({ "path": format!("mods/{fname}"), "hashes": { "sha1": h, "sha512": sha512 }, "env": { "client": "required", "server": "required" }, "downloads": [f.url], "fileSize": bytes.len() }));
+                files.push(json!({ "path": format!("{d}/{fname}"), "hashes": { "sha1": h, "sha512": sha512 }, "env": { "client": "required", "server": "required" }, "downloads": [f.url], "fileSize": bytes.len() }));
             }
-            None => bundle.push(p.clone()),
+            None => bundle.push((format!("{d}/{fname}"), p.clone())),
         }
     }
     let mut deps = json!({ "minecraft": mc });
@@ -67,14 +105,25 @@ pub async fn export(gd: &Path, out: &Path, name: &str, version: &str, mc: &str, 
         z.write_all(&std::fs::read(abs)?)?;
         Ok(())
     };
-    for p in &bundle {
-        add(p, &format!("mods/{}", p.file_name().unwrap().to_string_lossy()))?;
+    for (rel, p) in &bundle {
+        add(p, rel)?;
     }
-    let mut extra: Vec<&str> = OVERRIDES.to_vec();
-    if saves {
-        extra.push("saves");
+    let mut extra: Vec<String> = vec![];
+    if opts.config {
+        extra.extend(["config", "defaultconfigs", "kubejs", "scripts"].map(String::from));
     }
-    for item in extra {
+    if opts.options {
+        extra.extend(["options.txt", "optionsof.txt", "optionsshaders.txt"].map(String::from));
+    }
+    if opts.servers {
+        extra.push("servers.dat".into());
+    }
+    extra.extend(folder_packs);
+    for w in &opts.worlds {
+        crate::instance::check_name(w)?;
+        extra.push(format!("saves/{w}"));
+    }
+    for item in &extra {
         let p = gd.join(item);
         if p.is_file() {
             add(&p, item)?;

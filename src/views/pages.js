@@ -314,7 +314,7 @@ export function drawerView(c) {
     const dirs = c.real ? c.DIRS.filter((x) => x.access === 'direct') : c.DIRS;
     const blocked = bad || waiting || !d.name.trim() || (c.real && (!dirs.length || !c.VERSIONS.length));
     return `<section class="drawer" role="dialog" aria-label="新建实例">
-        <header class="dr-head"><h2>新建实例</h2><button type="button" class="iconbtn" data-act="dr-close" aria-label="关闭" title="关闭（Esc）">${icon('x')}</button></header>
+        <header class="dr-head"><h2>新建实例</h2><span class="sp"></span>${c.real ? `<button type="button" class="btn sm ghost" data-act="share-import" title="用好友发来的分享码导入实例">${icon('link', 13)}导入分享码</button>` : ''}<button type="button" class="iconbtn" data-act="dr-close" aria-label="关闭" title="关闭（Esc）">${icon('x')}</button></header>
         <div class="dr-body">
             <label class="field" for="drName"><span>实例名称</span><input id="drName" type="text" value="${esc(d.name)}" autocomplete="off"></label>
             <div class="field"><span>游戏版本</span>

@@ -148,7 +148,7 @@ pub fn cli(args: &[String]) -> Option<i32> {
                     let gd = crate::instance::game_dir(std::path::Path::new(&target.path), &name).0;
                     let lv = v.loader_version.clone().unwrap_or_default();
                     let loader = (!v.loader.is_empty()).then_some((v.loader.as_str(), lv.as_str()));
-                    return match crate::content::export::export(&gd, &out, &name, "1.0.0", v.mc.as_deref().unwrap_or(""), loader, false).await {
+                    return match crate::content::export::export(&gd, &out, &name, "1.0.0", v.mc.as_deref().unwrap_or(""), loader, &Default::default()).await {
                         Ok(s) => {
                             println!("导出好了：{}（{} 个只写地址，{} 个打包进去）", out.display(), s.linked, s.bundled);
                             0

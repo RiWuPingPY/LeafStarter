@@ -215,6 +215,41 @@ export function askCheck(message, label, { ok = '确定', cancel = '取消', dan
     return modal(message, { ok, cancel, danger, input: null, check: { label, checked } });
 }
 
+// 几选一：choices 是 [[值, 按钮文字], …]，最后一个是主按钮；Esc、点空白、「取消」返回 null
+export function askPick(message, choices, { cancel = '取消' } = {}) {
+    return new Promise((resolve) => {
+        const prev = document.activeElement;
+        const wrap = document.createElement('div');
+        wrap.className = 'ask-scrim';
+        wrap.innerHTML = `<div class="ask" role="alertdialog" aria-modal="true"><p class="ask-msg"></p><div class="ask-act"><button type="button" class="btn ghost" data-k="-1"></button>${choices.map((_, k) => `<button type="button" class="btn${k === choices.length - 1 ? ' pri' : ''}" data-k="${k}"></button>`).join('')}</div></div>`;
+        wrap.querySelector('.ask-msg').textContent = message;
+        wrap.querySelector('[data-k="-1"]').textContent = cancel;
+        choices.forEach(([, label], k) => (wrap.querySelector(`[data-k="${k}"]`).textContent = label));
+        const done = (k) => {
+            wrap.remove();
+            document.removeEventListener('keydown', key, true);
+            prev?.focus?.();
+            resolve(k >= 0 ? choices[k][0] : null);
+        };
+        const key = (e) => {
+            e.stopPropagation();
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                done(-1);
+            }
+        };
+        wrap.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const k = e.target.closest('[data-k]')?.dataset.k;
+            if (k != null) done(Number(k));
+            else if (e.target === wrap) done(-1);
+        });
+        document.addEventListener('keydown', key, true);
+        document.body.appendChild(wrap);
+        wrap.querySelector(`[data-k="${choices.length - 1}"]`).focus();
+    });
+}
+
 function modal(message, { ok, cancel, danger, input, check }) {
     return new Promise((resolve) => {
         const prev = document.activeElement;

@@ -233,7 +233,7 @@ fn hits(want: &[(String, Option<String>)], idx: &(HashSet<String>, HashSet<Strin
 }
 
 /// 本机能怎么接：Mod 基本一样（九成以上）的实例直接进；别的组正好是这套的切过去；同版本、开了隔离的可以新建一组
-fn match_local(want: &[(String, Option<String>)], inv_name: &str, cands: Vec<(String, PathBuf, String)>) -> (Vec<String>, Vec<Value>, Vec<Value>) {
+pub(crate) fn match_local(want: &[(String, Option<String>)], inv_name: &str, cands: Vec<(String, PathBuf, String)>) -> (Vec<String>, Vec<Value>, Vec<Value>) {
     let n = want.len();
     let enough = |h: usize| n == 0 || h * 10 >= n * 9;
     let mut same: Vec<(bool, String)> = vec![];

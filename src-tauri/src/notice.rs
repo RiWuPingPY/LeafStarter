@@ -32,6 +32,7 @@ const SIG_PREFIX: &str = "LeafStarter notice\n";
 pub const FEATURES: &[(&str, &str)] = &[
     ("p2p", "P2P 联机"),
     ("lan", "局域网互传"),
+    ("share", "分享码"),
     ("ai", "AI 助手"),
     ("mcp", "外部 AI 接入"),
     ("market", "插件市场"),

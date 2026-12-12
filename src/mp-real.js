@@ -76,7 +76,7 @@ function openRoom(c, i, inv, port) {
             ${v.et && !c.R.mp.p2pOff ? `<button type="button" class="btn ghost" data-act="mp-close" title="关闭后当前邀请码立即失效">${icon('x', 13)}关闭房间</button>` : ''}
             <button type="button" class="btn ghost" data-act="mp-invite">${icon('refresh', 13)}刷新邀请码</button></div>
         <div class="actions">${inviteOpts(c)}
-            <button type="button" class="btn sm ghost" data-act="pack-export" title="方便使用其他启动器的好友导入相同 Mod">${icon('package', 13)}导出整合包</button>
+            <button type="button" class="btn sm ghost" data-act="pack-export" data-v="file" title="方便使用其他启动器的好友导入相同 Mod">${icon('package', 13)}导出整合包</button>
             ${i.loader ? `<button type="button" class="btn sm ghost" data-act="mp-offline" title="安装 Custom LAN 以支持离线账户加入局域网世界">${icon('users', 13)}允许离线加入</button>` : ''}</div>
     </section>`;
 }
@@ -104,7 +104,7 @@ function altCard(c) {
     return `<section class="card alt"><h3>${ico('sky', 'globe')}其他启动器加入<button type="button" class="iconbtn sm push" data-act="mp-hosts" aria-label="刷新地址" title="刷新地址">${icon('refresh', 14)}</button></h3>
         <p>将下方地址发送给好友即可连接；如包含 Mod，可导出整合包一并分享。</p>
         <div class="addrs">${rows}</div>
-        ${i.loader ? `<div class="actions"><button type="button" class="btn" data-act="pack-export">${icon('package')}导出整合包</button></div>` : ''}
+        ${i.loader ? `<div class="actions"><button type="button" class="btn" data-act="pack-export" data-v="file">${icon('package')}导出整合包</button></div>` : ''}
     </section>`;
 }
 
@@ -174,6 +174,8 @@ export function createMp(api) {
     hosts();
     // 点了邀请链接（leafstarter://join/LS1.…）打开的：直接弹「用邀请码加入」并读出来
     const openLink = (l) => {
+        // 分享码链接（leafstarter://share/XXXXX-…）：打开「导入分享码」
+        if (/^leafstarter:\/\/share\//i.test(String(l))) return api.shareImport?.(decodeURIComponent(String(l).replace(/^leafstarter:\/\/share\//i, '')));
         const code = decodeURIComponent(String(l).replace(/^leafstarter:\/\/join\//i, ''));
         if (!code.startsWith('LS1.')) return toast('无效的邀请链接');
         api.openDrawer({ kind: 'mpjoin', dir: api.defaultDir(), code });
